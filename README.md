@@ -9,8 +9,8 @@ It consumes `@mabed/sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
-- **No UI kit.** Cobalt and porcelain, Golos Text, one bold balance card with a
-  floating action dock, and quiet white surfaces around it.
+- **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
+  round actions, and quiet white surfaces around it.
 - **Next:** real P-256 passkey signatures (Phase 6), guardian recovery UI,
   subscriptions, the reference shop, and a native Android app.
 
@@ -143,8 +143,8 @@ rewriting the screens.
 ## Design notes
 
 - Cobalt and porcelain: a deep blue brand, pale blue page, white surfaces.
-- Golos Text for everything; heavy tabular numerals for money.
-- One bold element: the gradient balance card and the floating action dock.
+- Inter for everything; heavy tabular numerals for money.
+- One bold element: the gradient balance card and the four round actions.
   The rest stays quiet: lists, thin borders, no shadow stack.
 - Color carries meaning: cobalt for primary, green for incoming, red for errors.
   Asset marks are the only multicolor decoration.

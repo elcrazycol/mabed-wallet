@@ -3,7 +3,15 @@ import { NavLink, Outlet } from "react-router-dom";
 import { shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
-import { IconLock, IconMore, IconPeople, IconWallet } from "./icons.tsx";
+import {
+  IconChevronDown,
+  IconLock,
+  IconMore,
+  IconPeople,
+  IconQR,
+  IconSettings,
+  IconWallet,
+} from "./icons.tsx";
 
 const navItems = [
   { to: "/", labelKey: "nav.wallet" as const, icon: IconWallet, end: true },
@@ -76,22 +84,20 @@ export function Layout() {
       </aside>
 
       <header className="mobile-top">
-        <NavLink to="/" className="brand brand--compact" aria-label="Mabed Wallet">
-          <span className="brand__mark">m</span>
-          <span className="brand__name">mabed</span>
+        <NavLink to="/receive" className="icon-btn" aria-label={t("actions.receive")}>
+          <IconQR size={20} />
         </NavLink>
-        <div className="mobile-top__right">
-          <span className="network-pill">
-            <span className="dot" />
-            devnet
+        <NavLink to="/settings" className="account-switch">
+          <span className="avatar avatar--small">{initial}</span>
+          <span className="account-switch__text">
+            <strong>{name ? `@${name.name}` : "Mabed Wallet"}</strong>
+            <small>devnet</small>
           </span>
-          <NavLink to="/settings" className="avatar avatar--small" aria-label="Профиль">
-            {initial}
-          </NavLink>
-          <button className="icon-btn" onClick={lock} aria-label={t("settings.lock")}>
-            <IconLock size={18} />
-          </button>
-        </div>
+          <IconChevronDown size={14} />
+        </NavLink>
+        <NavLink to="/settings" className="icon-btn" aria-label={t("settings.title")}>
+          <IconSettings size={20} />
+        </NavLink>
       </header>
 
       <main className="main">

@@ -4,23 +4,17 @@ import { ActivityRow } from "../components/ActivityRow.tsx";
 import { AssetRow } from "../components/AssetRow.tsx";
 import {
   IconChevron,
+  IconHistory,
   IconPlus,
   IconReceive,
-  IconRefresh,
   IconRequest,
   IconSend,
   IconWarning,
 } from "../components/icons.tsx";
-import { Button, EmptyState, Spinner } from "../components/ui.tsx";
+import { Button, EmptyState } from "../components/ui.tsx";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
-
-function greetingKey(hour: number) {
-  if (hour < 11) return "home.morning" as const;
-  if (hour < 18) return "home.day" as const;
-  return "home.evening" as const;
-}
 
 function assetCountLabel(count: number, lang: "ru" | "en"): string {
   if (lang === "en") return `${count} ${count === 1 ? "asset" : "assets"}`;
@@ -40,8 +34,6 @@ export function Home() {
     history,
     historyDegraded,
     recoveryReady,
-    loading,
-    refresh,
     setPrimaryDenom,
   } = useWallet();
 
@@ -67,22 +59,6 @@ export function Home() {
 
   return (
     <div className="page home">
-      <div className="home-top">
-        <div>
-          <p className="greeting">{t(greetingKey(new Date().getHours()))}</p>
-          <h1 className="home-title">
-            {name ? `@${name.name}` : t("home.yourMoney")}
-          </h1>
-        </div>
-        <button
-          className="icon-btn"
-          onClick={() => void refresh()}
-          aria-label={t("home.refresh")}
-        >
-          {loading ? <Spinner size={17} /> : <IconRefresh size={18} />}
-        </button>
-      </div>
-
       <section className="hero" aria-label={t("home.balance")}>
         <div className="hero__top">
           <span className="hero__label">{t("home.balance")}</span>
@@ -112,24 +88,30 @@ export function Home() {
         <div className="hero__meta">{assetCountLabel(assets.length, lang)}</div>
       </section>
 
-      <nav className="action-dock" aria-label={t("home.yourMoney")}>
-        <button className="dock-action" onClick={() => navigate("/send")}>
-          <span className="dock-action__icon">
-            <IconSend size={21} />
+      <nav className="quick-actions" aria-label={t("home.yourMoney")}>
+        <button className="quick-action" onClick={() => navigate("/send")}>
+          <span className="quick-action__icon">
+            <IconSend size={22} />
           </span>
           <span>{t("actions.send")}</span>
         </button>
-        <button className="dock-action" onClick={() => navigate("/receive")}>
-          <span className="dock-action__icon dock-action__icon--receive">
-            <IconReceive size={21} />
+        <button className="quick-action" onClick={() => navigate("/receive")}>
+          <span className="quick-action__icon">
+            <IconReceive size={22} />
           </span>
           <span>{t("actions.receive")}</span>
         </button>
-        <button className="dock-action" onClick={() => navigate("/request")}>
-          <span className="dock-action__icon dock-action__icon--request">
-            <IconRequest size={21} />
+        <button className="quick-action" onClick={() => navigate("/request")}>
+          <span className="quick-action__icon">
+            <IconRequest size={22} />
           </span>
           <span>{t("actions.request")}</span>
+        </button>
+        <button className="quick-action" onClick={() => navigate("/activity")}>
+          <span className="quick-action__icon">
+            <IconHistory size={22} />
+          </span>
+          <span>{t("activity.title")}</span>
         </button>
       </nav>
 
