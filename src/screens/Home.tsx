@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ActivityRow } from "../components/ActivityRow.tsx";
@@ -27,6 +28,7 @@ function assetCountLabel(count: number, lang: "ru" | "en"): string {
 export function Home() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const [swipeIntent, setSwipeIntent] = useState<"up" | "down" | null>(null);
   const {
     name,
     assets,
@@ -57,7 +59,12 @@ export function Home() {
 
   return (
     <div className="page home">
-      <DraggableCard label={t("home.balance")}>
+      <DraggableCard
+        label={t("home.balance")}
+        onIntentChange={setSwipeIntent}
+        onSwipeUp={() => navigate("/send")}
+        onSwipeDown={() => navigate("/receive")}
+      >
         <div className="hero__amount">
           {primary ? formatBaseUnits(primary.amount, primary.decimals, lang) : "0"}
           <span>{primary?.symbol ?? "MBD"}</span>
@@ -66,13 +73,19 @@ export function Home() {
       </DraggableCard>
 
       <nav className="quick-actions" aria-label={t("home.yourMoney")}>
-        <button className="quick-action" onClick={() => navigate("/send")}>
+        <button
+          className={`quick-action ${swipeIntent === "up" ? "is-target" : ""}`}
+          onClick={() => navigate("/send")}
+        >
           <span className="quick-action__icon">
             <IconSend size={22} />
           </span>
           <span>{t("actions.send")}</span>
         </button>
-        <button className="quick-action" onClick={() => navigate("/receive")}>
+        <button
+          className={`quick-action ${swipeIntent === "down" ? "is-target" : ""}`}
+          onClick={() => navigate("/receive")}
+        >
           <span className="quick-action__icon">
             <IconReceive size={22} />
           </span>
