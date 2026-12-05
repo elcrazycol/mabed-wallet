@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { ActivityRow } from "../components/ActivityRow.tsx";
 import { AssetRow } from "../components/AssetRow.tsx";
+import { DraggableCard } from "../components/DraggableCard.tsx";
 import {
   IconChevron,
   IconHistory,
@@ -33,7 +34,6 @@ export function Home() {
     history,
     historyDegraded,
     recoveryReady,
-    setPrimaryDenom,
   } = useWallet();
 
   const recent = history.slice(0, 6);
@@ -57,34 +57,13 @@ export function Home() {
 
   return (
     <div className="page home">
-      <section className="hero" aria-label={t("home.balance")}>
-        <div className="hero__top">
-          <span className="hero__label">{t("home.balance")}</span>
-          {assets.length > 1 ? (
-            <label className="hero__switch">
-              <span className="sr-only">{t("send.asset")}</span>
-              <select
-                value={primary?.denom ?? "umbd"}
-                onChange={(event) => setPrimaryDenom(event.target.value)}
-              >
-                {assets.map((asset) => (
-                  <option key={asset.denom} value={asset.denom}>
-                    {asset.symbol}
-                  </option>
-                ))}
-              </select>
-              <IconChevron size={13} />
-            </label>
-          ) : (
-            <span className="hero__asset">{primary?.symbol ?? "MBD"}</span>
-          )}
-        </div>
+      <DraggableCard label={t("home.balance")}>
         <div className="hero__amount">
           {primary ? formatBaseUnits(primary.amount, primary.decimals, lang) : "0"}
           <span>{primary?.symbol ?? "MBD"}</span>
         </div>
         <div className="hero__meta">{assetCountLabel(assets.length, lang)}</div>
-      </section>
+      </DraggableCard>
 
       <nav className="quick-actions" aria-label={t("home.yourMoney")}>
         <button className="quick-action" onClick={() => navigate("/send")}>
