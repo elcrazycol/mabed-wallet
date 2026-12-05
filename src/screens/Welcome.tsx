@@ -11,7 +11,9 @@ export function Welcome() {
     <div className="welcome-screen">
       <div className="welcome-content">
         <div className="welcome-brand">
-          <span className="brand__mark brand__mark--welcome">m</span>
+          <span className="welcome-logo">
+            <img src="/mbd-logo.png" alt="" />
+          </span>
           <span className="welcome-wordmark">mabed wallet</span>
         </div>
 

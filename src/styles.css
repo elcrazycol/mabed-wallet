@@ -254,10 +254,16 @@ h3 {
 }
 
 .brand__mark--large {
-  width: 52px;
-  height: 52px;
-  border-radius: 17px;
+  width: 56px;
+  height: 56px;
+  border-radius: 18px;
   font-size: 32px;
+}
+
+.brand__mark--img {
+  display: block;
+  background: transparent;
+  object-fit: cover;
 }
 
 .brand__text {
@@ -1882,6 +1888,23 @@ select.input {
 .brand__mark--welcome {
   background: #ffffff;
   color: var(--brand);
+}
+
+.welcome-logo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 17px;
+  background: #ffffff;
+}
+
+.welcome-logo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 13px;
+  object-fit: cover;
 }
 
 .welcome-wordmark {

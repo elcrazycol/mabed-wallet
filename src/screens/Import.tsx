@@ -74,7 +74,7 @@ export function Import({
         </button>
       ) : null}
       <div className="gate-brand">
-        <span className="brand__mark brand__mark--small">m</span>
+        <img className="brand__mark brand__mark--small brand__mark--img" src="/mbd-logo.png" alt="" />
         <span>mabed wallet</span>
       </div>
       <h1 className="gate__title">{t("recovery.importTitle")}</h1>

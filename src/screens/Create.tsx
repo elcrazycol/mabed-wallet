@@ -51,7 +51,7 @@ export function Create() {
           <IconBack size={24} />
         </button>
         <div className="gate-brand">
-          <span className="brand__mark brand__mark--small">m</span>
+          <img className="brand__mark brand__mark--small brand__mark--img" src="/mbd-logo.png" alt="" />
           <span>mabed wallet</span>
         </div>
         <h1 className="gate__title">{t("create.title")}</h1>

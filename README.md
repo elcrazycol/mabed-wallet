@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/mbd-logo.png" width="88" alt="Mabed"></p>
+
 # Mabed Wallet
 
 A small PWA wallet for the Mabed network: human accounts without a seed phrase,

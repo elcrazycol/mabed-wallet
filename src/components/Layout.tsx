@@ -43,7 +43,7 @@ export function Layout() {
     <div className="shell">
       <aside className="sidebar">
         <NavLink to="/" className="brand" aria-label="Mabed Wallet">
-          <span className="brand__mark">m</span>
+          <img className="brand__mark brand__mark--img" src="/mbd-logo.png" alt="" />
           <span className="brand__text">
             <span className="brand__name">mabed</span>
             <span className="brand__tag">wallet</span>
