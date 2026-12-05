@@ -98,9 +98,19 @@ export function Layout() {
       </aside>
 
       <header className="mobile-top">
-        <NavLink to="/receive" className="icon-btn" aria-label={t("actions.receive")}>
-          <IconQR size={20} />
-        </NavLink>
+        {showBack ? (
+          <button
+            className="icon-btn"
+            onClick={goBack}
+            aria-label={t("common.back")}
+          >
+            <IconBack size={22} />
+          </button>
+        ) : (
+          <NavLink to="/receive" className="icon-btn" aria-label={t("actions.receive")}>
+            <IconQR size={20} />
+          </NavLink>
+        )}
         <NavLink to="/settings" className="account-switch">
           <span className="avatar avatar--small">{initial}</span>
           <span className="account-switch__text">
@@ -116,17 +126,6 @@ export function Layout() {
 
       <main className="main">
         <div className="main__inner">
-          {showBack ? (
-            <div className="page-back">
-              <button
-                className="back-arrow"
-                onClick={goBack}
-                aria-label={t("common.back")}
-              >
-                <IconBack size={24} />
-              </button>
-            </div>
-          ) : null}
           <Outlet />
         </div>
       </main>

@@ -1258,13 +1258,6 @@ h3 {
   color: var(--brand-deep);
 }
 
-.page-back {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  margin: 0 0 2px;
-}
-
 .back-arrow {
   display: grid;
   place-items: center;
