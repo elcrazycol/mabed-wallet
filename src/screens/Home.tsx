@@ -12,7 +12,7 @@ import {
   IconWarning,
 } from "../components/icons.tsx";
 import { Button, EmptyState } from "../components/ui.tsx";
-import { formatBaseUnits, shortAddress } from "../core/format.ts";
+import { formatBaseUnits } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
@@ -28,7 +28,6 @@ export function Home() {
   const navigate = useNavigate();
   const {
     name,
-    address,
     assets,
     primary,
     history,
@@ -38,7 +37,6 @@ export function Home() {
   } = useWallet();
 
   const recent = history.slice(0, 6);
-  const initial = name?.name?.[0]?.toUpperCase() ?? "M";
   const notice = !name
     ? {
         title: t("people.ownName"),
@@ -129,113 +127,69 @@ export function Home() {
         </button>
       ) : null}
 
-      <div className="home-grid">
-        <div className="home-main">
-          <section className="section">
-            <div className="section__head">
-              <h2 className="section__title">{t("home.assets")}</h2>
-              <span className="section__meta">{assetCountLabel(assets.length, lang)}</span>
-            </div>
-            {assets.length === 0 ? (
-              <EmptyState
-                title={t("home.noAssets")}
-                text={t("send.noAssets")}
-                action={
-                  <Button variant="secondary" size="sm" onClick={() => navigate("/receive")}>
-                    {t("actions.receive")}
-                  </Button>
-                }
-              />
-            ) : (
-              <div className="list list--card">
-                {assets.map((asset) => (
-                  <AssetRow
-                    key={asset.denom}
-                    asset={asset}
-                    lang={lang}
-                    onClick={() =>
-                      navigate(`/send?denom=${encodeURIComponent(asset.denom)}`)
-                    }
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="section">
-            <div className="section__head">
-              <h2 className="section__title">{t("home.recent")}</h2>
-              {history.length > 0 ? (
-                <button className="text-link" onClick={() => navigate("/activity")}>
-                  {t("home.seeAll")}
-                </button>
-              ) : null}
-            </div>
-            {historyDegraded ? (
-              <div className="inline-warning">
-                <IconWarning size={16} />
-                <span>{t("home.historyUnavailable")}</span>
-              </div>
-            ) : null}
-            {recent.length === 0 ? (
-              <EmptyState
-                title={t("home.noActivity")}
-                action={
-                  <Button variant="secondary" size="sm" onClick={() => navigate("/send")}>
-                    {t("actions.send")}
-                  </Button>
-                }
-              />
-            ) : (
-              <div className="list list--activity">
-                {recent.map((item) => (
-                  <ActivityRow key={item.id} item={item} assets={assets} />
-                ))}
-              </div>
-            )}
-          </section>
+      <section className="section">
+        <div className="section__head">
+          <h2 className="section__title">{t("home.assets")}</h2>
+          <span className="section__meta">{assetCountLabel(assets.length, lang)}</span>
         </div>
-
-        <aside className="home-aside">
-          <div className="profile-summary">
-            <div className="profile-summary__head">
-              <span className="avatar avatar--large">{initial}</span>
-              <div>
-                <strong className="profile-summary__name">
-                  {name ? `@${name.name}` : "Без @ника"}
-                </strong>
-                <span className="profile-summary__address">
-                  {shortAddress(address ?? "")}
-                </span>
-              </div>
-            </div>
-            <div className={`status-line ${recoveryReady ? "is-ok" : "is-warn"}`}>
-              <span className="status-line__dot" />
-              {recoveryReady ? "Доступ сохранён" : "Нет файла восстановления"}
-            </div>
-            <div className="profile-summary__actions">
-              <Button variant="secondary" size="sm" onClick={() => navigate("/people")}>
-                {name ? "Профиль" : t("people.claim")}
+        {assets.length === 0 ? (
+          <EmptyState
+            title={t("home.noAssets")}
+            text={t("send.noAssets")}
+            action={
+              <Button variant="secondary" size="sm" onClick={() => navigate("/receive")}>
+                {t("actions.receive")}
               </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => navigate("/settings/recovery")}
-              >
-                {recoveryReady ? "Файл готов" : t("home.recoveryAction")}
-              </Button>
-            </div>
+            }
+          />
+        ) : (
+          <div className="list list--card">
+            {assets.map((asset) => (
+              <AssetRow
+                key={asset.denom}
+                asset={asset}
+                lang={lang}
+                onClick={() =>
+                  navigate(`/send?denom=${encodeURIComponent(asset.denom)}`)
+                }
+              />
+            ))}
           </div>
+        )}
+      </section>
 
-          <div className="network-summary">
-            <span className="network-summary__dot" />
-            <div>
-              <strong>devnet</strong>
-              <span>mabed-devnet-1</span>
-            </div>
+      <section className="section">
+        <div className="section__head">
+          <h2 className="section__title">{t("home.recent")}</h2>
+          {history.length > 0 ? (
+            <button className="text-link" onClick={() => navigate("/activity")}>
+              {t("home.seeAll")}
+            </button>
+          ) : null}
+        </div>
+        {historyDegraded ? (
+          <div className="inline-warning">
+            <IconWarning size={16} />
+            <span>{t("home.historyUnavailable")}</span>
           </div>
-        </aside>
-      </div>
+        ) : null}
+        {recent.length === 0 ? (
+          <EmptyState
+            title={t("home.noActivity")}
+            action={
+              <Button variant="secondary" size="sm" onClick={() => navigate("/send")}>
+                {t("actions.send")}
+              </Button>
+            }
+          />
+        ) : (
+          <div className="list list--activity">
+            {recent.map((item) => (
+              <ActivityRow key={item.id} item={item} assets={assets} />
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
