@@ -2518,9 +2518,18 @@ button.settings-row:not(:disabled):hover {
   transition: transform 320ms var(--ease-out), width 320ms var(--ease-out);
 }
 
-.segmented--three .segmented__item,
-.segmented--four .segmented__item {
+.segmented--three .segmented__item {
   flex: 1;
+}
+
+.segmented--four {
+  width: fit-content;
+  max-width: 100%;
+}
+
+.segmented--four .segmented__item {
+  flex: 0 0 auto;
+  padding: 0 12px;
 }
 
 .segmented__item {
@@ -2800,10 +2809,6 @@ button.settings-row:not(:disabled):hover {
     scrollbar-width: none;
   }
 
-  .segmented--four .segmented__item {
-    flex: 0 0 auto;
-    padding: 0 12px;
-  }
 
   .welcome-actions {
     flex-direction: column;
