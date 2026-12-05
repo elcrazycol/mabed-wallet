@@ -555,8 +555,11 @@ h3 {
 
 .hero {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 236px;
   overflow: hidden;
-  padding: 22px 22px 24px;
+  padding: 24px 22px 26px;
   border-radius: 28px;
   background: linear-gradient(135deg, #0b4bff 0%, #1668ff 55%, #58c7ff 100%);
   color: #ffffff;
@@ -646,7 +649,7 @@ h3 {
   align-items: baseline;
   justify-content: center;
   gap: 9px;
-  margin-top: 16px;
+  margin-top: auto;
   font-size: clamp(46px, 12vw, 58px);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -664,7 +667,8 @@ h3 {
 .hero__meta {
   position: relative;
   z-index: 1;
-  margin-top: 9px;
+  margin-top: 10px;
+  margin-bottom: auto;
   color: rgba(255, 255, 255, 0.68);
   font-size: 12px;
   font-weight: 500;
@@ -2491,8 +2495,9 @@ button.settings-row:not(:disabled):hover {
   display: flex;
   gap: 3px;
   padding: 4px;
-  border-radius: 14px;
-  background: var(--surface-muted);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
 }
 
 .segmented--three .segmented__item,
@@ -2504,9 +2509,9 @@ button.settings-row:not(:disabled):hover {
   flex: 1;
   min-height: 36px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 999px;
   background: transparent;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 12px;
   font-weight: 500;
   transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
@@ -2517,9 +2522,8 @@ button.settings-row:not(:disabled):hover {
 }
 
 .segmented__item.is-active {
-  background: var(--brand);
-  color: #ffffff;
-  box-shadow: 0 8px 18px -12px rgba(22, 104, 255, 0.7);
+  background: var(--brand-soft);
+  color: var(--brand);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -2730,6 +2734,7 @@ button.settings-row:not(:disabled):hover {
   }
 
   .hero {
+    min-height: 214px;
     padding: 20px 18px 22px;
     border-radius: 26px;
   }
