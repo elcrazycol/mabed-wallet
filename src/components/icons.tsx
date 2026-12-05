@@ -183,6 +183,23 @@ export function IconShare(props: IconProps) {
   );
 }
 
+export function IconRefresh(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M20 11a8 8 0 1 0-2.3 6" />
+      <path d="M20 4v7h-7" />
+    </svg>
+  );
+}
+
+export function IconSpark(props: IconProps) {
+  return (
+    <svg {...base(props)}>
+      <path d="M12 3.5 13.8 9l5.5 1.8-5.5 1.8L12 18.2l-1.8-5.6L4.7 10.8 10.2 9z" />
+    </svg>
+  );
+}
+
 export function IconQR(props: IconProps) {
   return (
     <svg {...base(props)}>

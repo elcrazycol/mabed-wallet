@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@cosmjs/crypto": "^0.39.0",
+    "@fontsource-variable/golos-text": "^5.3.0",
     "@mabed/sdk": "file:../maybeblockchain/sdk-ts",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
@@ -18,8 +19,6 @@
     "react-router-dom": "^7.18.7"
   },
   "devDependencies": {
-    "@fontsource-variable/manrope": "^5.2.8",
-    "@fontsource-variable/newsreader": "^5.2.8",
     "@types/node": "^22.10.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

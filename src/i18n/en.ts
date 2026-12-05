@@ -32,11 +32,11 @@ export const en = {
   "nav.more": "More",
 
   "welcome.eyebrow": "Mabed Wallet",
-  "welcome.title": "Money that doesn’t ask for a seed phrase.",
-  "welcome.subtitle": "Face ID or fingerprint to sign in. Payments to @names, QR codes and links. Everything else stays in the details.",
+  "welcome.title": "Pay by @name.\nNo seed phrase.",
+  "welcome.subtitle": "A wallet for payments inside apps. Face ID sign-in, amounts in real assets, and a history without the word “gas”.",
   "welcome.create": "Create wallet",
   "welcome.import": "Restore access",
-  "welcome.note": "The key stays on this device. We are not custodial and never see your money.",
+  "welcome.note": "The key stays on this device. We never hold your money or have access to it.",
 
   "create.title": "Creating your wallet",
   "create.subtitle": "Usually takes less than a minute.",
@@ -170,6 +170,7 @@ export const en = {
   "people.contacts": "Contacts",
   "people.recent": "Recent",
   "people.noContacts": "No contacts yet. Find someone by @name or add an address.",
+  "people.recipient": "Recipient",
   "people.noRecent": "People you send money to will appear here.",
   "people.noResults": "Nothing found.",
   "people.add": "Add contact",

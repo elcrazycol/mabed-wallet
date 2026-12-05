@@ -47,7 +47,10 @@ export function Create() {
           <IconBack size={17} />
           {t("common.back")}
         </button>
-        <p className="eyebrow">{t("welcome.eyebrow")}</p>
+        <div className="gate-brand">
+          <span className="brand__mark brand__mark--small">m</span>
+          <span>mabed wallet</span>
+        </div>
         <h1 className="gate__title">{t("create.title")}</h1>
         <p className="gate__subtitle">{t("create.subtitle")}</p>
 

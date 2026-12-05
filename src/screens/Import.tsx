@@ -70,10 +70,11 @@ export function Import({
           {t("common.back")}
         </button>
       ) : null}
-      <p className="eyebrow">{t("app.name")}</p>
-      <h1 className={embedded ? "gate__title" : "gate__title"}>
-        {t("recovery.importTitle")}
-      </h1>
+      <div className="gate-brand">
+        <span className="brand__mark brand__mark--small">m</span>
+        <span>mabed wallet</span>
+      </div>
+      <h1 className="gate__title">{t("recovery.importTitle")}</h1>
       <p className="gate__subtitle">{t("recovery.importSubtitle")}</p>
 
       <label className="file-drop">
@@ -86,7 +87,7 @@ export function Import({
         <span className="file-drop__title">
           {fileName || t("recovery.file")}
         </span>
-        <span className="file-drop__hint">JSON · mabed-wallet-recovery</span>
+        <span className="file-drop__hint">Файл JSON</span>
       </label>
 
       <Field

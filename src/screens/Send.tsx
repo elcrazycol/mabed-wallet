@@ -209,7 +209,7 @@ export function Send() {
           {resolved ? (
             <span className="resolved-hint">
               <IconCheck size={14} />
-              @{resolved.name} · {shortAddress(addressFromBytes(resolved.owner))}
+              @{resolved.name}, {shortAddress(addressFromBytes(resolved.owner))}
             </span>
           ) : null}
         </Field>
@@ -222,7 +222,7 @@ export function Send() {
           >
             {assets.map((value) => (
               <option key={value.denom} value={value.denom}>
-                {value.symbol} · {formatBaseUnits(value.amount, value.decimals, lang)}
+                {value.symbol}, {formatBaseUnits(value.amount, value.decimals, lang)}
               </option>
             ))}
           </select>

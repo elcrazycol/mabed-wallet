@@ -31,7 +31,6 @@ export function NeedsAccount() {
         <div className="unlock__mark">
           <IconWarning size={24} />
         </div>
-        <p className="eyebrow">{t("app.name")}</p>
         <h1 className="gate__title">{t("errors.accountMissing")}</h1>
         <p className="gate__subtitle">
           {address ? shortAddress(address) : ""}

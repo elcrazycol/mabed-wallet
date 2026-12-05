@@ -94,6 +94,13 @@ export function Pay() {
     : "";
 
   const statusLabel = intent ? t(statusKey(intent.status)) : "";
+  const tone =
+    intent?.status === IntentStatus.INTENT_STATUS_PAID ||
+    intent?.status === IntentStatus.INTENT_STATUS_SETTLED
+      ? "paid"
+      : intent?.status === IntentStatus.INTENT_STATUS_OPEN
+        ? "open"
+        : "closed";
   const canPay =
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
 
@@ -169,14 +176,15 @@ export function Pay() {
         }
       />
 
-      <div className={`pay-card pay-card--${intent.status === IntentStatus.INTENT_STATUS_PAID ? "paid" : "open"}`}>
+      <div className={`pay-card pay-card--${tone}`}>
         <div className="pay-card__status">
           <span className="pay-card__status-dot" />
           {statusLabel}
         </div>
         <div className="pay-card__amount">{amountLabel}</div>
         <div className="pay-card__payee">
-          {t("pay.from")} · <strong>{payeeLabel}</strong>
+          <span>{t("pay.from")}</span>
+          <strong>{payeeLabel}</strong>
         </div>
         {intent.memo ? <div className="pay-card__memo">{intent.memo}</div> : null}
 

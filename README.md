@@ -9,8 +9,8 @@ It consumes `@mabed/sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
-- **No UI kit, no gradients, no icon wall.** Warm typography, one accent, three
-  tabs on mobile and a sidebar on desktop.
+- **No UI kit.** Cobalt and porcelain, Golos Text, one bold balance card with a
+  floating action dock, and quiet white surfaces around it.
 - **Next:** real P-256 passkey signatures (Phase 6), guardian recovery UI,
   subscriptions, the reference shop, and a native Android app.
 
@@ -142,15 +142,20 @@ rewriting the screens.
 
 ## Design notes
 
-- Warm minimalism: cream, ink, terracotta, thin rules, almost no shadow.
-- Newsreader for display; Manrope for UI; tabular numerals for money.
+- Cobalt and porcelain: a deep blue brand, pale blue page, white surfaces.
+- Golos Text for everything; heavy tabular numerals for money.
+- One bold element: the gradient balance card and the floating action dock.
+  The rest stays quiet: lists, thin borders, no shadow stack.
+- Color carries meaning: cobalt for primary, green for incoming, red for errors.
+  Asset marks are the only multicolor decoration.
 - A small custom icon set; labels carry the meaning.
 - No fiat totals. The wallet shows token amounts only. An issuer can publish a
   reference price later; the UI will label it as the issuer's price, not a
   market oracle.
 - Gas is hidden. On the devnet the faucet funds the account; production should
   sponsor onboarding through `x/feegrant` or an operator budget.
-- Desktop is a sidebar plus a centered column, not a stretched phone screen.
+- Desktop is a dark navigation rail plus a two-column dashboard, not a
+  stretched phone screen.
 
 ## Checks
 

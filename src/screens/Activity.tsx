@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 
 import { ActivityRow } from "../components/ActivityRow.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconWarning } from "../components/icons.tsx";
+import { IconRefresh, IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import { formatDate } from "../core/format.ts";
 import type { HistoryItem } from "../core/history.ts";
@@ -43,10 +43,13 @@ export function Activity() {
         title={t("activity.title")}
         subtitle={t("activity.subtitle")}
         actions={
-          <Button variant="ghost" size="sm" onClick={() => void refresh()}>
-            {loading ? <Spinner size={15} /> : null}
-            {t("home.refresh")}
-          </Button>
+          <button
+            className="icon-btn"
+            onClick={() => void refresh()}
+            aria-label={t("home.refresh")}
+          >
+            {loading ? <Spinner size={17} /> : <IconRefresh size={18} />}
+          </button>
         }
       />
 

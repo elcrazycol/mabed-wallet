@@ -105,9 +105,7 @@ export function ActivityRow({
     <IconCheck size={17} />
   );
 
-  const meta = [item.memo, relativeTime(item.blockTime, lang)]
-    .filter(Boolean)
-    .join(" · ");
+  const time = relativeTime(item.blockTime, lang);
 
   const content = (
     <>
@@ -116,7 +114,10 @@ export function ActivityRow({
       </span>
       <span className="activity-row__main">
         <span className="activity-row__title">{title}</span>
-        <span className="activity-row__meta">{meta}</span>
+        <span className="activity-row__meta">
+          {item.memo ? <span>{item.memo}</span> : null}
+          <span>{time}</span>
+        </span>
       </span>
       <span className="activity-row__right">
         {amountLabel ? (

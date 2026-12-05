@@ -45,7 +45,6 @@ export function Unlock() {
         <div className="unlock__mark">
           <IconLock size={26} />
         </div>
-        <p className="eyebrow">{t("unlock.eyebrow")}</p>
         <h1 className="gate__title">{t("unlock.title")}</h1>
         <p className="gate__subtitle">{t("unlock.subtitle")}</p>
 

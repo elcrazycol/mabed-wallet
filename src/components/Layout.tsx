@@ -1,15 +1,9 @@
 import { NavLink, Outlet } from "react-router-dom";
 
-import { config } from "../core/config.ts";
 import { shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
-import {
-  IconLock,
-  IconMore,
-  IconPeople,
-  IconWallet,
-} from "./icons.tsx";
+import { IconLock, IconMore, IconPeople, IconWallet } from "./icons.tsx";
 
 const navItems = [
   { to: "/", labelKey: "nav.wallet" as const, icon: IconWallet, end: true },
@@ -20,6 +14,7 @@ const navItems = [
 export function Layout() {
   const { t } = useI18n();
   const { name, address, lock } = useWallet();
+  const initial = name?.name?.[0]?.toUpperCase() ?? "M";
   const accountLabel = name ? `@${name.name}` : address ? shortAddress(address) : "";
 
   return (
@@ -45,7 +40,7 @@ export function Layout() {
                   `side-link ${isActive ? "side-link--active" : ""}`
                 }
               >
-                <Icon size={19} />
+                <Icon size={20} />
                 <span>{t(item.labelKey)}</span>
               </NavLink>
             );
@@ -56,13 +51,12 @@ export function Layout() {
           <div className="network-card">
             <span className="network-card__dot" />
             <div>
-              <span className="network-card__label">{t("home.network")}</span>
-              <span className="network-card__value">
-                {config.chainId.replace("-devnet-1", " devnet")}
-              </span>
+              <span className="network-card__label">Сеть</span>
+              <span className="network-card__value">devnet</span>
             </div>
           </div>
           <div className="account-card">
+            <span className="avatar avatar--small avatar--on-dark">{initial}</span>
             <div className="account-card__text">
               <span className="account-card__name">{accountLabel}</span>
               <span className="account-card__address">
@@ -70,7 +64,7 @@ export function Layout() {
               </span>
             </div>
             <button
-              className="icon-btn"
+              className="icon-btn icon-btn--on-dark"
               onClick={lock}
               aria-label={t("settings.lock")}
               title={t("settings.lock")}
@@ -91,6 +85,9 @@ export function Layout() {
             <span className="dot" />
             devnet
           </span>
+          <NavLink to="/settings" className="avatar avatar--small" aria-label="Профиль">
+            {initial}
+          </NavLink>
           <button className="icon-btn" onClick={lock} aria-label={t("settings.lock")}>
             <IconLock size={18} />
           </button>
@@ -101,9 +98,6 @@ export function Layout() {
         <div className="main__inner">
           <Outlet />
         </div>
-        <footer className="main__footer">
-          Mabed Wallet · {t("settings.version")} 0.0.1
-        </footer>
       </main>
 
       <nav className="bottom-nav" aria-label="Разделы">

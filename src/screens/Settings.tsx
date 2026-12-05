@@ -9,7 +9,6 @@ import {
 } from "../components/icons.tsx";
 import { Button, CopyButton, Modal } from "../components/ui.tsx";
 import { config } from "../core/config.ts";
-import { shortAddress } from "../core/format.ts";
 import { useI18n, type Lang } from "../i18n/index.tsx";
 import { useTheme, type Theme } from "../state/theme.tsx";
 import { useWallet } from "../state/wallet.tsx";
@@ -180,9 +179,6 @@ export function Settings() {
         </div>
       </section>
 
-      <p className="hint hint--center">
-        {t("app.name")} · {shortAddress(address ?? "")}
-      </p>
 
       <Modal
         open={confirmReset}

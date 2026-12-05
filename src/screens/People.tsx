@@ -5,6 +5,7 @@ import { addressFromBytes, type NameInfo } from "@mabed/sdk";
 import { PageHeader } from "../components/PageHeader.tsx";
 import {
   IconCheck,
+  IconPeople,
   IconPlus,
   IconSearch,
   IconSend,
@@ -249,13 +250,14 @@ export function People() {
             spellCheck={false}
             autoCapitalize="none"
           />
-          <Button variant="secondary" size="sm" type="submit" loading={searching}>
+          <Button variant="primary" size="sm" type="submit" loading={searching}>
             {t("people.searchButton")}
           </Button>
         </form>
         {searchError ? <div className="banner banner--muted">{searchError}</div> : null}
         {found ? (
           <div className="person-card">
+            <span className="avatar avatar--small">{found.name[0]?.toUpperCase()}</span>
             <div className="person-card__main">
               <span className="person-card__name">@{found.name}</span>
               <span className="person-card__address">{shortAddress(searchResult)}</span>
@@ -302,6 +304,9 @@ export function People() {
           <div className="list list--card">
             {contacts.map((contact) => (
               <div className="person-card" key={contact.id}>
+                <span className="avatar avatar--small">
+                  {(contact.name[0] ?? "?").toUpperCase()}
+                </span>
                 <div className="person-card__main">
                   <span className="person-card__name">{contact.name}</span>
                   <span className="person-card__address">
@@ -346,9 +351,12 @@ export function People() {
                   key={item.id}
                   onClick={() => navigate(`/send?to=${encodeURIComponent(item.counterparty ?? "")}`)}
                 >
+                  <span className="avatar avatar--small">
+                    {label ? label[0]?.toUpperCase() : <IconPeople size={15} />}
+                  </span>
                   <div className="person-card__main">
                     <span className="person-card__name">
-                      {label ? `@${label}` : shortAddress(item.counterparty ?? "")}
+                      {label ? `@${label}` : t("people.recipient")}
                     </span>
                     <span className="person-card__address">
                       {shortAddress(item.counterparty ?? "")}

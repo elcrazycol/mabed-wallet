@@ -1,15 +1,16 @@
 import { monogram } from "../core/format.ts";
 
-const palettes = [
-  { bg: "#F0D9CB", fg: "#8A3F20" },
-  { bg: "#DDE6D7", fg: "#3D5C45" },
-  { bg: "#E4DCEA", fg: "#56406E" },
-  { bg: "#E9E1D1", fg: "#6B552F" },
-  { bg: "#DCE4EA", fg: "#34576B" },
-  { bg: "#EADCD6", fg: "#793E38" },
+const palettes: [string, string][] = [
+  ["#1668ff", "#64c8ff"],
+  ["#0f9f6e", "#4ade80"],
+  ["#7c3aed", "#c084fc"],
+  ["#e11d48", "#fb7185"],
+  ["#ea580c", "#fdba74"],
+  ["#0891b2", "#22d3ee"],
 ];
 
-function paletteFor(value: string) {
+function paletteFor(value: string): [string, string] {
+  if (value.toUpperCase() === "MBD") return palettes[0];
   let hash = 0;
   for (let i = 0; i < value.length; i += 1) {
     hash = (hash * 31 + value.charCodeAt(i)) >>> 0;
@@ -19,21 +20,20 @@ function paletteFor(value: string) {
 
 export function TokenMark({
   symbol,
-  size = 38,
+  size = 44,
 }: {
   symbol: string;
   size?: number;
 }) {
-  const palette = paletteFor(symbol);
+  const [from, to] = paletteFor(symbol);
   return (
     <span
       className="token-mark"
       style={{
         width: size,
         height: size,
-        background: palette.bg,
-        color: palette.fg,
-        fontSize: size * 0.42,
+        background: `linear-gradient(135deg, ${from}, ${to})`,
+        fontSize: size * 0.4,
       }}
       aria-hidden="true"
     >

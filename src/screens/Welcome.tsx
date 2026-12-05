@@ -1,65 +1,64 @@
 import { useNavigate } from "react-router-dom";
 
+import { IconArrowDownLeft, IconSend, IconSpark } from "../components/icons.tsx";
 import { useI18n } from "../i18n/index.tsx";
-import { IconArrowUpRight, IconLock } from "../components/icons.tsx";
 
 export function Welcome() {
   const { t } = useI18n();
   const navigate = useNavigate();
 
   return (
-    <div className="gate">
-      <div className="welcome">
-        <div className="welcome__copy">
-          <div className="welcome__brand">
-            <span className="brand__mark brand__mark--large">m</span>
-            <span className="welcome__wordmark">mabed</span>
-          </div>
-
-          <p className="eyebrow">{t("welcome.eyebrow")}</p>
-          <h1 className="welcome__title">{t("welcome.title")}</h1>
-          <p className="welcome__subtitle">{t("welcome.subtitle")}</p>
-
-          <div className="welcome__actions">
-            <button
-              className="btn btn--primary btn--md btn--full"
-              onClick={() => navigate("/create")}
-            >
-              {t("welcome.create")}
-              <IconArrowUpRight size={18} />
-            </button>
-            <button
-              className="btn btn--ghost btn--md btn--full"
-              onClick={() => navigate("/import")}
-            >
-              {t("welcome.import")}
-            </button>
-          </div>
-
-          <div className="welcome__note">
-            <IconLock size={16} />
-            <span>{t("welcome.note")}</span>
-          </div>
+    <div className="welcome-screen">
+      <div className="welcome-content">
+        <div className="welcome-brand">
+          <span className="brand__mark brand__mark--welcome">m</span>
+          <span className="welcome-wordmark">mabed wallet</span>
         </div>
 
-        <div className="welcome__aside" aria-hidden="true">
-          <div className="preview-card">
-            <div className="preview-card__top">
-              <span className="preview-card__name">@anna</span>
-              <span className="preview-card__pill">MBD</span>
+        <h1 className="welcome-title">{t("welcome.title")}</h1>
+        <p className="welcome-subtitle">{t("welcome.subtitle")}</p>
+
+        <div className="welcome-actions">
+          <button
+            className="btn btn--primary btn--md btn--on-dark"
+            onClick={() => navigate("/create")}
+          >
+            {t("welcome.create")}
+          </button>
+          <button
+            className="btn btn--ghost btn--md btn--on-dark-ghost"
+            onClick={() => navigate("/import")}
+          >
+            {t("welcome.import")}
+          </button>
+        </div>
+
+        <p className="welcome-note">{t("welcome.note")}</p>
+      </div>
+
+      <div className="welcome-preview" aria-hidden="true">
+        <div className="preview-wallet">
+          <div className="preview-balance">
+            <span className="preview-balance__label">Ваш баланс</span>
+            <strong className="preview-balance__amount">12 400 <small>MBD</small></strong>
+            <span className="preview-balance__chip">devnet</span>
+          </div>
+          <div className="preview-dock">
+            <span><IconSend size={18} />Отправить</span>
+            <span><IconArrowDownLeft size={18} />Получить</span>
+            <span><IconSpark size={18} />Запросить</span>
+          </div>
+          <div className="preview-assets">
+            <div>
+              <span className="preview-token preview-token--blue">M</span>
+              <span className="preview-asset-name">Mabed<small>MBD</small></span>
+              <strong>12 400</strong>
             </div>
-            <div className="preview-card__amount">12,40</div>
-            <div className="preview-card__meta">2 актива · devnet</div>
-            <div className="preview-card__rule" />
-            <div className="preview-card__row">
-              <span>Кофе</span>
-              <span>−0,35 MBD</span>
+            <div>
+              <span className="preview-token preview-token--green">C</span>
+              <span className="preview-asset-name">Coffee<small>BEAN</small></span>
+              <strong>300</strong>
             </div>
-            <div className="preview-card__row preview-card__row--muted">
-              <span>От @maks</span>
-              <span>+2,00 MBD</span>
-            </div>
-            <div className="preview-card__stamp">без сид-фразы</div>
           </div>
         </div>
       </div>

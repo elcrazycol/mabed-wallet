@@ -15,7 +15,7 @@ wallet, not consensus changes.
 | New recipient | invite link | No auto-creation on receive (ADR-002) and no claim module yet |
 | Gas | faucet + hidden fee | Devnet onboarding cannot ask a newcomer to buy gas; production uses a sponsor |
 | Android | PWA now, native Kotlin/Compose later | Do not put the wallet behind a native rewrite |
-| Design | warm minimalism, light + dark | Calm, legible, not a crypto-clone; desktop gets a sidebar |
+| Design | cobalt and porcelain, light + dark | Clean fintech: one blue gradient balance card, white surfaces, Golos Text, desktop dashboard |
 | Language | RU + EN | The project is Russian-first and open source |
 | Name | Mabed Wallet | Clear connection to the network |
 | Repository | separate from the chain | The wallet is a consumer product; the chain stays protocol-only |
