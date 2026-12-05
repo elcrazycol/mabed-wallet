@@ -1,0 +1,6 @@
+allowBuilds:
+  esbuild: true
+  protobufjs: true
+
+overrides:
+  "@scure/base": 2.0.0

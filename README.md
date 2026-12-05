@@ -1,0 +1,174 @@
+# Mabed Wallet
+
+A small PWA wallet for the Mabed network: human accounts without a seed phrase,
+on-chain `@names`, QR payment links and a human-readable history.
+
+This repository is intentionally separate from the chain. The chain owns
+consensus, accounts, assets and names; the wallet owns the consumer experience.
+It consumes `@mabed/sdk` and never contains protocol code.
+
+- **Status:** Phase 5 vertical slice. Works against a local devnet.
+- **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
+- **No UI kit, no gradients, no icon wall.** Warm typography, one accent, three
+  tabs on mobile and a sidebar on desktop.
+- **Next:** real P-256 passkey signatures (Phase 6), guardian recovery UI,
+  subscriptions, the reference shop, and a native Android app.
+
+## Run it
+
+The wallet expects a running devnet, indexer and faucet.
+
+```bash
+# terminal 1 — chain
+cd ../maybeblockchain
+make dev
+
+# terminal 2 — history and live events
+make indexer
+
+# terminal 3 — testnet money
+make faucet
+
+# terminal 4 — wallet
+cd ../mabed-wallet
+pnpm install
+pnpm dev            # http://localhost:5174
+```
+
+`make dev` creates the default accounts used by the examples. The wallet's
+first-run flow creates a fresh account, requests 1 test MBD from the faucet,
+creates the protocol account and lets you claim a `@name`.
+
+On a browser without a platform authenticator the wallet shows a dev-only
+“unlock without biometrics” path. In production, set `VITE_ALLOW_INSECURE_UNLOCK`
+to `0` (it is false in a production build unless explicitly enabled).
+
+The wallet depends on the sibling chain checkout:
+
+```json
+"@mabed/sdk": "file:../maybeblockchain/sdk-ts"
+```
+
+Before a public release, publish `@mabed/sdk` as a versioned package and replace
+the `file:` dependency. The SDK is not part of this repository by design.
+
+## Environment
+
+Copy `.env.example` to `.env` if you need non-default endpoints.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_RPC_URL` | `http://127.0.0.1:26657` | CometBFT RPC |
+| `VITE_INDEXER_URL` | `http://127.0.0.1:8088` | history, live events |
+| `VITE_FAUCET_URL` | `http://127.0.0.1:8090` | devnet faucet |
+| `VITE_CHAIN_ID` | `mabed-devnet-1` | label and network guard |
+| `VITE_FAUCET_ENABLED` | `true` | show the devnet top-up |
+| `VITE_ALLOW_INSECURE_UNLOCK` | dev only | local escape hatch without biometrics |
+| `VITE_RP_ID` | current hostname | WebAuthn RP ID |
+| `VITE_WALLET_ORIGIN` | current origin | QR/share links |
+
+WebAuthn needs a stable HTTPS origin. `localhost` works for development. Before
+deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
+`VITE_WALLET_ORIGIN` to the public wallet origin.
+
+## What is implemented
+
+- First-run onboarding: key generation, biometric registration, faucet top-up,
+  protocol account creation, optional `@name` claim.
+- Unlock with Face ID / Touch ID / fingerprint; auto-lock after five minutes.
+- Home: balance in a selectable asset, asset list, recent history, three actions.
+- Send: address, `@name`, contact or QR target; amount, memo, review, status.
+- Receive: address QR, share link, request with an amount.
+- Request: an on-chain intent with TTL; QR and share link; payee can settle or
+  refund after payment.
+- Pay: invoice screen for payer and payee, human status, settle/refund/cancel.
+- People: on-chain `@name` search, local contacts, recent counterparties.
+- History: indexer-backed transfers and intents, grouped by day, no fee noise.
+- Recovery: passphrase-encrypted recovery file; import on a new device.
+- Settings: profile, network, RU/EN, light/dark/system, recovery, reset.
+- PWA manifest and service worker; desktop sidebar and mobile bottom navigation.
+
+## Architecture
+
+```
+src/
+  core/
+    config.ts       runtime endpoints and storage keys
+    format.ts       base units, addresses, dates
+    vault.ts        IndexedDB vault, AES-GCM, recovery file
+    webauthn.ts     platform passkey registration and assertion
+    chain.ts        SDK connection, balances, names, payments
+    history.ts      indexer projections and module-transfer filtering
+    links.ts        mbd: URIs, web links, QR/share helpers
+    base64.ts       byte/base64url helpers
+  state/
+    wallet.tsx      phase machine, vault unlock, balances, actions
+    contacts.ts     local contact book
+    theme.tsx       system/light/dark
+    toast.tsx       transient messages
+  i18n/             ru/en dictionaries, typed keys
+  components/       layout, buttons, fields, modal, rows, icons, QR
+  screens/          onboarding, home, send, receive, request, pay, people, ...
+```
+
+The `core/` layer does not import React. The UI talks to the wallet state, and
+the wallet state talks to the chain and indexer through `core/`. That boundary
+is what a future Kotlin/Compose app can mirror without copying JSX.
+
+## Security model
+
+This is a **non-custodial local wallet**, not a server account.
+
+- The signing key is a secp256k1 key generated in the browser and stored as
+  AES-GCM ciphertext in IndexedDB.
+- The wrapping secret is a random device secret in IndexedDB. A platform passkey
+  assertion (user verification required) gates access to the vault. The passkey
+  is a local unlock, not an on-chain signature in v0.1.
+- The recovery file is encrypted with PBKDF2-SHA256 (600k iterations) and
+  AES-GCM. The password is never stored or sent.
+- The app never sends the mnemonic to a server and has no custodial backend.
+- XSS in the wallet origin can act inside an unlocked session. A production
+  deployment needs a strict CSP, dependency review and a hardware-backed
+  Android keystore later.
+- Losing the device without a recovery file means losing access. The UI keeps a
+  recovery banner until a file is created.
+- The indexer is not trusted for balances or names: balances come from RPC and
+  names resolve on-chain. History is a convenience and is marked degraded when
+  the indexer is unavailable.
+
+Real passkeys that sign transactions directly require the P-256 verifier from
+Phase 6. This wallet is structured so the signing layer can be swapped without
+rewriting the screens.
+
+## Design notes
+
+- Warm minimalism: cream, ink, terracotta, thin rules, almost no shadow.
+- Newsreader for display; Manrope for UI; tabular numerals for money.
+- A small custom icon set; labels carry the meaning.
+- No fiat totals. The wallet shows token amounts only. An issuer can publish a
+  reference price later; the UI will label it as the issuer's price, not a
+  market oracle.
+- Gas is hidden. On the devnet the faucet funds the account; production should
+  sponsor onboarding through `x/feegrant` or an operator budget.
+- Desktop is a sidebar plus a centered column, not a stretched phone screen.
+
+## Checks
+
+```bash
+pnpm typecheck
+pnpm build
+```
+
+Screens were verified against a local devnet with the indexer and faucet:
+onboarding, `@anna` claim, send, request, pay from a second key, settle, history,
+recovery file, reset and import.
+
+## Known limits
+
+- `@mabed/sdk` is a local `file:` dependency until the package is published.
+- No push notifications; live updates work while the app is open.
+- No fiat on-ramp, no swap, no PSP, no fiat totals.
+- Contacts are local; they are not synced between devices.
+- The recovery file password is the user's responsibility; there is no email
+  fallback.
+- Android is a later native Kotlin/Compose app, not a WebView wrapper.

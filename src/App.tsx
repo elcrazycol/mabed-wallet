@@ -1,0 +1,54 @@
+import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import { Layout } from "./components/Layout.tsx";
+import { Splash } from "./components/Splash.tsx";
+import { Activity } from "./screens/Activity.tsx";
+import { Create } from "./screens/Create.tsx";
+import { Home } from "./screens/Home.tsx";
+import { Import } from "./screens/Import.tsx";
+import { NeedsAccount } from "./screens/NeedsAccount.tsx";
+import { Pay } from "./screens/Pay.tsx";
+import { People } from "./screens/People.tsx";
+import { Receive } from "./screens/Receive.tsx";
+import { Recovery } from "./screens/Recovery.tsx";
+import { Request } from "./screens/Request.tsx";
+import { Send } from "./screens/Send.tsx";
+import { Settings } from "./screens/Settings.tsx";
+import { Unlock } from "./screens/Unlock.tsx";
+import { Welcome } from "./screens/Welcome.tsx";
+import { useWallet } from "./state/wallet.tsx";
+
+export default function App() {
+  const { phase } = useWallet();
+
+  return (
+    <HashRouter>
+      {phase === "boot" ? <Splash /> : null}
+      {phase === "empty" ? (
+        <Routes>
+          <Route path="/create" element={<Create />} />
+          <Route path="/import" element={<Import />} />
+          <Route path="*" element={<Welcome />} />
+        </Routes>
+      ) : null}
+      {phase === "locked" ? <Unlock /> : null}
+      {phase === "needs_account" ? <NeedsAccount /> : null}
+      {phase === "unlocked" ? (
+        <Routes>
+          <Route element={<Layout />}>
+            <Route index element={<Home />} />
+            <Route path="send" element={<Send />} />
+            <Route path="receive" element={<Receive />} />
+            <Route path="request" element={<Request />} />
+            <Route path="pay/:intentId" element={<Pay />} />
+            <Route path="people" element={<People />} />
+            <Route path="activity" element={<Activity />} />
+            <Route path="settings" element={<Settings />} />
+            <Route path="settings/recovery" element={<Recovery />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Route>
+        </Routes>
+      ) : null}
+    </HashRouter>
+  );
+}
