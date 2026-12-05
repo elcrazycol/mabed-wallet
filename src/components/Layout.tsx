@@ -1,9 +1,10 @@
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 
 import { shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 import {
+  IconBack,
   IconChevronDown,
   IconLock,
   IconMore,
@@ -22,6 +23,19 @@ const navItems = [
 export function Layout() {
   const { t } = useI18n();
   const { name, address, lock } = useWallet();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const showBack = !["/", "/people", "/settings"].includes(location.pathname);
+  const backTo = location.pathname.startsWith("/settings/")
+    ? "/settings"
+    : location.pathname.startsWith("/pay/")
+      ? "/activity"
+      : "/";
+
+  const goBack = () => {
+    if (location.key !== "default") navigate(-1);
+    else navigate(backTo);
+  };
   const initial = name?.name?.[0]?.toUpperCase() ?? "M";
   const accountLabel = name ? `@${name.name}` : address ? shortAddress(address) : "";
 
@@ -102,6 +116,17 @@ export function Layout() {
 
       <main className="main">
         <div className="main__inner">
+          {showBack ? (
+            <div className="page-back">
+              <button
+                className="back-arrow"
+                onClick={goBack}
+                aria-label={t("common.back")}
+              >
+                <IconBack size={24} />
+              </button>
+            </div>
+          ) : null}
           <Outlet />
         </div>
       </main>

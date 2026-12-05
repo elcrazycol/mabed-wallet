@@ -2,7 +2,7 @@ import { useNavigate } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
-import { IconBack, IconShare } from "../components/icons.tsx";
+import { IconShare } from "../components/icons.tsx";
 import { Button, CopyButton } from "../components/ui.tsx";
 import { buildWebSendLink, shareLink } from "../core/links.ts";
 
@@ -29,16 +29,7 @@ export function Receive() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("receive.title")}
-        subtitle={t("receive.subtitle")}
-        actions={
-          <button className="back-link" onClick={() => navigate(-1)}>
-            <IconBack size={17} />
-            {t("common.back")}
-          </button>
-        }
-      />
+      <PageHeader title={t("receive.title")} />
 
       <div className="receive-card">
         <QRCodeView value={link} />

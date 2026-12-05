@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconBack, IconCheck, IconWarning } from "../components/icons.tsx";
+import { IconCheck, IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Field, Modal } from "../components/ui.tsx";
 import { addressFromBytes, type NameInfo } from "@mabed/sdk";
 import { formatBaseUnits, parseAmount, shortAddress } from "../core/format.ts";
@@ -152,16 +152,7 @@ export function Send() {
   if (assets.length === 0) {
     return (
       <div className="page">
-        <PageHeader
-          title={t("send.title")}
-          subtitle={t("send.subtitle")}
-          actions={
-            <button className="back-link" onClick={() => navigate("/")}>
-              <IconBack size={17} />
-              {t("common.back")}
-            </button>
-          }
-        />
+        <PageHeader title={t("send.title")} />
         <EmptyState
           title={t("send.noAssets")}
           action={
@@ -176,16 +167,7 @@ export function Send() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("send.title")}
-        subtitle={t("send.subtitle")}
-        actions={
-          <button className="back-link" onClick={() => navigate(-1)}>
-            <IconBack size={17} />
-            {t("common.back")}
-          </button>
-        }
-      />
+      <PageHeader title={t("send.title")} />
 
       <div className="form-card">
         <Field label={t("send.recipient")}>

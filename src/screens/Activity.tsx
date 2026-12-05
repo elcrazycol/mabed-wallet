@@ -41,7 +41,6 @@ export function Activity() {
     <div className="page">
       <PageHeader
         title={t("activity.title")}
-        subtitle={t("activity.subtitle")}
         actions={
           <button
             className="icon-btn"

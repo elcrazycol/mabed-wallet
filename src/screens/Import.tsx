@@ -65,9 +65,12 @@ export function Import({
   const content = (
     <>
       {!embedded ? (
-        <button className="back-link" onClick={() => navigate("/")}>
-          <IconBack size={17} />
-          {t("common.back")}
+        <button
+          className="back-arrow"
+          onClick={() => navigate("/")}
+          aria-label={t("common.back")}
+        >
+          <IconBack size={24} />
         </button>
       ) : null}
       <div className="gate-brand">

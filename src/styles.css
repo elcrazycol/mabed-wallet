@@ -174,12 +174,6 @@ h3 {
   text-align: center;
 }
 
-.eyebrow {
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 600;
-}
-
 .text-link {
   border: 0;
   padding: 0;
@@ -200,20 +194,6 @@ h3 {
 
 .text-link:hover {
   color: var(--brand-deep);
-}
-
-.dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--positive);
-  box-shadow: 0 0 0 3px var(--positive-soft);
-}
-
-.greeting {
-  color: var(--ink-3);
-  font-size: 13px;
-  font-weight: 500;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -292,22 +272,6 @@ h3 {
   font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.02em;
-}
-
-.brand--compact {
-  gap: 9px;
-}
-
-.brand--compact .brand__mark {
-  width: 32px;
-  height: 32px;
-  border-radius: 11px;
-  font-size: 20px;
-}
-
-.brand--compact .brand__name {
-  color: var(--ink);
-  font-size: 22px;
 }
 
 .sidebar__nav {
@@ -485,20 +449,6 @@ h3 {
   margin: 0 auto;
 }
 
-.network-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 30px;
-  padding: 0 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 11px;
-  font-weight: 600;
-}
-
 /* ------------------------------------------------------------------------- */
 /* Page                                                                      */
 /* ------------------------------------------------------------------------- */
@@ -517,22 +467,6 @@ h3 {
   gap: 18px;
 }
 
-.home-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 2px 0 0;
-}
-
-.home-title {
-  margin-top: 2px;
-  font-size: 27px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-  line-height: 1.1;
-}
-
 .page-head {
   display: flex;
   align-items: flex-start;
@@ -549,14 +483,6 @@ h3 {
   font-weight: 700;
   letter-spacing: -0.032em;
   line-height: 1.08;
-}
-
-.page-head__subtitle {
-  max-width: 520px;
-  margin-top: 6px;
-  color: var(--ink-2);
-  font-size: 13.5px;
-  line-height: 1.45;
 }
 
 .page-head__actions {
@@ -1332,24 +1258,31 @@ h3 {
   color: var(--brand-deep);
 }
 
-.back-link {
-  display: inline-flex;
-  align-self: flex-start;
+.page-back {
+  display: flex;
   align-items: center;
-  gap: 5px;
-  min-height: 36px;
-  padding: 0 12px 0 9px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--surface);
-  color: var(--ink-2);
-  font-size: 12px;
-  font-weight: 500;
+  height: 40px;
+  margin: 0 0 2px;
 }
 
-.back-link:hover {
-  border-color: var(--line-strong);
+.back-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
   color: var(--ink);
+  transition: background 150ms var(--ease), transform 130ms var(--ease);
+}
+
+.back-arrow:hover {
+  background: var(--surface-muted);
+}
+
+.back-arrow:active {
+  transform: scale(0.96);
 }
 
 .spinner {
@@ -2762,8 +2695,10 @@ button.settings-row:not(:disabled):hover {
     display: flex;
     align-items: center;
     justify-content: center;
+    justify-self: center;
     gap: 7px;
     min-width: 0;
+    max-width: min(240px, 62vw);
     padding: 4px 9px;
     border-radius: 999px;
     background: var(--surface-muted);
@@ -2889,7 +2824,8 @@ button.settings-row:not(:disabled):hover {
 
 @media (max-width: 760px) {
   .page-head {
-    flex-direction: column;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
   }
 
@@ -2898,7 +2834,8 @@ button.settings-row:not(:disabled):hover {
   }
 
   .page-head__actions {
-    width: 100%;
+    width: auto;
+    margin-left: auto;
   }
 
   .hero {
@@ -2984,10 +2921,6 @@ button.settings-row:not(:disabled):hover {
 
   .home {
     gap: 16px;
-  }
-
-  .home-title {
-    font-size: 24px;
   }
 
   .hero__amount {

@@ -57,7 +57,6 @@ export function Settings() {
     <div className="page page--narrow">
       <PageHeader
         title={t("settings.title")}
-        subtitle={t("app.tagline")}
         actions={
           <Button variant="ghost" size="sm" onClick={lock}>
             <IconLock size={16} />

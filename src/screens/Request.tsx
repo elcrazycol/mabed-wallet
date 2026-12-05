@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
-import { IconBack, IconCheck, IconShare, IconWarning } from "../components/icons.tsx";
+import { IconCheck, IconShare, IconWarning } from "../components/icons.tsx";
 import { Button, CopyButton, EmptyState, Field } from "../components/ui.tsx";
 import { formatBaseUnits, parseAmount } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
@@ -62,7 +62,7 @@ export function Request() {
   if (assets.length === 0) {
     return (
       <div className="page page--narrow">
-        <PageHeader title={t("request.title")} subtitle={t("request.subtitle")} />
+        <PageHeader title={t("request.title")} />
         <EmptyState
           title={t("request.noAssets")}
           action={
@@ -77,16 +77,7 @@ export function Request() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("request.title")}
-        subtitle={t("request.subtitle")}
-        actions={
-          <button className="back-link" onClick={() => navigate(-1)}>
-            <IconBack size={17} />
-            {t("common.back")}
-          </button>
-        }
-      />
+      <PageHeader title={t("request.title")} />
 
       {created ? (
         <div className="created-card">

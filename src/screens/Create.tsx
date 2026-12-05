@@ -43,9 +43,12 @@ export function Create() {
   return (
     <div className="gate">
       <div className="gate__inner create">
-        <button className="back-link" onClick={() => navigate("/")}>
-          <IconBack size={17} />
-          {t("common.back")}
+        <button
+          className="back-arrow"
+          onClick={() => navigate("/")}
+          aria-label={t("common.back")}
+        >
+          <IconBack size={24} />
         </button>
         <div className="gate-brand">
           <span className="brand__mark brand__mark--small">m</span>

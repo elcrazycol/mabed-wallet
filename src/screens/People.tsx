@@ -140,7 +140,6 @@ export function People() {
     <div className="page">
       <PageHeader
         title={t("people.title")}
-        subtitle={t("people.subtitle")}
         actions={
           <Button variant="secondary" size="sm" onClick={() => setAddOpen(true)}>
             <IconPlus size={16} />

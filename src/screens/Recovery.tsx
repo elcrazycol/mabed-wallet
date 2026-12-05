@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconBack, IconCheck, IconWarning } from "../components/icons.tsx";
+import { IconCheck, IconWarning } from "../components/icons.tsx";
 import { Button, Field } from "../components/ui.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -41,16 +41,7 @@ export function Recovery() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("recovery.title")}
-        subtitle={t("recovery.subtitle")}
-        actions={
-          <button className="back-link" onClick={() => navigate("/settings")}>
-            <IconBack size={17} />
-            {t("common.back")}
-          </button>
-        }
-      />
+      <PageHeader title={t("recovery.title")} />
 
       {done ? (
         <div className="created-card">

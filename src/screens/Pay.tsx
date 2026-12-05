@@ -7,7 +7,7 @@ import {
 } from "@mabed/sdk";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconBack, IconCheck, IconWarning } from "../components/icons.tsx";
+import { IconCheck, IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Modal, Spinner } from "../components/ui.tsx";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
@@ -149,7 +149,7 @@ export function Pay() {
   if (!intent) {
     return (
       <div className="page page--narrow">
-        <PageHeader title={t("pay.title")} subtitle={t("pay.notFound")} />
+        <PageHeader title={t("pay.title")} />
         <EmptyState
           title={t("pay.notFound")}
           text={error}
@@ -165,16 +165,7 @@ export function Pay() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("pay.title")}
-        subtitle={t("pay.subtitle")}
-        actions={
-          <button className="back-link" onClick={() => navigate(-1)}>
-            <IconBack size={17} />
-            {t("common.back")}
-          </button>
-        }
-      />
+      <PageHeader title={t("pay.title")} />
 
       <div className={`pay-card pay-card--${tone}`}>
         <div className="pay-card__status">
