@@ -7,6 +7,7 @@ import {
   IconLock,
   IconWarning,
 } from "../components/icons.tsx";
+import { Segmented, type SegmentedOption } from "../components/Segmented.tsx";
 import { Button, CopyButton, Modal } from "../components/ui.tsx";
 import { config } from "../core/config.ts";
 import { useI18n, type Lang } from "../i18n/index.tsx";
@@ -45,13 +46,6 @@ export function Settings() {
   } = useWallet();
   const navigate = useNavigate();
   const [confirmReset, setConfirmReset] = useState(false);
-
-  const themeValue =
-    theme === "system"
-      ? t("settings.theme.system")
-      : theme === "light"
-        ? t("settings.theme.light")
-        : t("settings.theme.dark");
 
   return (
     <div className="page page--narrow">
@@ -116,39 +110,34 @@ export function Settings() {
         <div className="section__head">
           <h2 className="section__title">{t("settings.language")}</h2>
         </div>
-        <div className="segmented">
-          {(["ru", "en"] as Lang[]).map((value) => (
-            <button
-              key={value}
-              className={`segmented__item ${lang === value ? "is-active" : ""}`}
-              onClick={() => setLang(value)}
-            >
-              {value === "ru" ? "Русский" : "English"}
-            </button>
-          ))}
-        </div>
+        <Segmented<Lang>
+          value={lang}
+          onChange={setLang}
+          options={
+            [
+              { value: "ru", label: "Русский" },
+              { value: "en", label: "English" },
+            ] satisfies SegmentedOption<Lang>[]
+          }
+        />
       </section>
 
       <section className="section">
         <div className="section__head">
           <h2 className="section__title">{t("settings.theme")}</h2>
         </div>
-        <div className="segmented segmented--three">
-          {(["system", "light", "dark"] as Theme[]).map((value) => (
-            <button
-              key={value}
-              className={`segmented__item ${theme === value ? "is-active" : ""}`}
-              onClick={() => setTheme(value)}
-            >
-              {value === "system"
-                ? t("settings.theme.system")
-                : value === "light"
-                  ? t("settings.theme.light")
-                  : t("settings.theme.dark")}
-            </button>
-          ))}
-        </div>
-        <p className="hint">{themeValue}</p>
+        <Segmented<Theme>
+          value={theme}
+          onChange={setTheme}
+          className="segmented--three"
+          options={
+            [
+              { value: "system", label: t("settings.theme.system") },
+              { value: "light", label: t("settings.theme.light") },
+              { value: "dark", label: t("settings.theme.dark") },
+            ] satisfies SegmentedOption<Theme>[]
+          }
+        />
       </section>
 
       {config.insecureUnlock ? (

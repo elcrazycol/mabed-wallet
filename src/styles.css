@@ -2492,12 +2492,30 @@ button.settings-row:not(:disabled):hover {
 }
 
 .segmented {
+  position: relative;
   display: flex;
   gap: 3px;
+  overflow: hidden;
   padding: 4px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
+}
+
+.segmented__indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--brand-soft);
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+.segmented.is-ready .segmented__indicator {
+  transition: transform 320ms var(--ease-out), width 320ms var(--ease-out);
 }
 
 .segmented--three .segmented__item,
@@ -2506,6 +2524,8 @@ button.settings-row:not(:disabled):hover {
 }
 
 .segmented__item {
+  position: relative;
+  z-index: 1;
   flex: 1;
   min-height: 36px;
   border: 0;
@@ -2514,7 +2534,7 @@ button.settings-row:not(:disabled):hover {
   color: var(--ink-2);
   font-size: 12px;
   font-weight: 500;
-  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .segmented__item:hover {
@@ -2522,7 +2542,6 @@ button.settings-row:not(:disabled):hover {
 }
 
 .segmented__item.is-active {
-  background: var(--brand-soft);
   color: var(--brand);
 }
 
@@ -2777,6 +2796,7 @@ button.settings-row:not(:disabled):hover {
 
   .segmented--four {
     overflow-x: auto;
+    overflow-y: hidden;
     scrollbar-width: none;
   }
 

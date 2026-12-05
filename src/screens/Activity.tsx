@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { ActivityRow } from "../components/ActivityRow.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
+import { Segmented, type SegmentedOption } from "../components/Segmented.tsx";
 import { IconRefresh, IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import { formatDate } from "../core/format.ts";
@@ -52,24 +53,19 @@ export function Activity() {
         }
       />
 
-      <div className="segmented segmented--four">
-        {(
+      <Segmented
+        value={filter}
+        onChange={setFilter}
+        className="segmented--four"
+        options={
           [
-            ["all", t("common.all")],
-            ["in", t("activity.in")],
-            ["out", t("activity.out")],
-            ["requests", t("activity.requests")],
-          ] as [Filter, string][]
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            className={`segmented__item ${filter === value ? "is-active" : ""}`}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+            { value: "all", label: t("common.all") },
+            { value: "in", label: t("activity.in") },
+            { value: "out", label: t("activity.out") },
+            { value: "requests", label: t("activity.requests") },
+          ] satisfies SegmentedOption<Filter>[]
+        }
+      />
 
       {historyDegraded ? (
         <div className="banner banner--muted">
