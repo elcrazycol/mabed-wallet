@@ -131,8 +131,12 @@ export async function shareLink(
 
 export async function copyText(value: string): Promise<void> {
   if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(value);
-    return;
+    try {
+      await navigator.clipboard.writeText(value);
+      return;
+    } catch {
+      // Permission denied or an insecure context; use the legacy fallback.
+    }
   }
   const textarea = document.createElement("textarea");
   textarea.value = value;

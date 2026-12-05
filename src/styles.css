@@ -27,13 +27,19 @@
   --warning-soft: #fff4df;
   --shadow-hero: 0 26px 60px -24px rgba(12, 58, 160, 0.55);
   --shadow-card: 0 18px 46px -30px rgba(10, 22, 40, 0.28);
+  --duration-fast: 140ms;
+  --duration-base: 200ms;
+  --duration-slow: 280ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --radius-xl: 32px;
   --radius-lg: 24px;
   --radius-md: 16px;
   --radius-sm: 12px;
   --font: "Inter Variable", ui-sans-serif, system-ui, -apple-system,
     BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease: var(--ease-out);
 }
 
 [data-theme="dark"] {
@@ -290,7 +296,7 @@ h3 {
   color: #8fa2ba;
   font-size: 14px;
   font-weight: 500;
-  transition: background 150ms var(--ease), color 150ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .side-link:hover {
@@ -410,7 +416,7 @@ h3 {
   border-radius: 50%;
   background: var(--surface);
   color: var(--ink-2);
-  transition: background 150ms var(--ease), color 150ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .icon-btn:hover {
@@ -457,6 +463,7 @@ h3 {
   display: flex;
   flex-direction: column;
   gap: 24px;
+  animation: page-enter var(--duration-base) var(--ease-out) both;
 }
 
 .page--narrow {
@@ -552,7 +559,6 @@ h3 {
   color: #ffffff;
   text-align: center;
   box-shadow: var(--shadow-hero);
-  animation: rise 480ms var(--ease) both;
 }
 
 .hero::after {
@@ -668,7 +674,6 @@ h3 {
   width: 100%;
   max-width: 620px;
   margin: 14px auto 0;
-  animation: rise 480ms 40ms var(--ease) both;
 }
 
 .quick-action {
@@ -683,7 +688,7 @@ h3 {
   color: var(--ink);
   font-size: 11px;
   font-weight: 500;
-  transition: color 150ms var(--ease);
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .quick-action:hover {
@@ -699,8 +704,8 @@ h3 {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 8px 20px -12px rgba(10, 22, 40, 0.45);
-  transition: background 150ms var(--ease), color 150ms var(--ease),
-    transform 130ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .quick-action:active .quick-action__icon {
@@ -724,17 +729,6 @@ h3 {
   color: #ffffff;
 }
 
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
 /* ------------------------------------------------------------------------- */
 /* Home grid                                                                 */
 /* ------------------------------------------------------------------------- */
@@ -749,7 +743,7 @@ h3 {
   border-radius: var(--radius-md);
   background: var(--surface);
   text-align: left;
-  transition: border-color 150ms var(--ease);
+  transition: border-color var(--duration-fast) var(--ease-out);
 }
 
 .notice:hover {
@@ -949,7 +943,7 @@ h3 {
 
 .asset-row--button {
   cursor: pointer;
-  transition: background 150ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out);
 }
 
 .asset-row--button:hover {
@@ -1027,7 +1021,7 @@ h3 {
 
 .activity-row--button {
   cursor: pointer;
-  transition: background 150ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out);
 }
 
 .activity-row--button:hover {
@@ -1157,8 +1151,8 @@ h3 {
   border-radius: 14px;
   font-weight: 600;
   line-height: 1;
-  transition: transform 130ms var(--ease), background 150ms var(--ease),
-    border-color 150ms var(--ease), opacity 150ms var(--ease);
+  transition: transform var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out), opacity var(--duration-fast) var(--ease-out);
 }
 
 .btn:active:not(:disabled) {
@@ -1252,6 +1246,19 @@ h3 {
   color: var(--brand);
   font-size: 12px;
   font-weight: 600;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+.copy-btn svg {
+  transition: transform 160ms var(--ease-out);
+}
+
+.copy-btn.is-copied {
+  color: var(--positive);
+}
+
+.copy-btn.is-copied svg {
+  transform: scale(1.12);
 }
 
 .copy-btn:hover {
@@ -1267,7 +1274,7 @@ h3 {
   border-radius: 50%;
   background: transparent;
   color: var(--ink);
-  transition: background 150ms var(--ease), transform 130ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
 }
 
 .back-arrow:hover {
@@ -1347,8 +1354,8 @@ h3 {
   background: var(--surface-muted);
   color: var(--ink);
   font-size: 14px;
-  transition: border-color 150ms var(--ease), background 150ms var(--ease),
-    box-shadow 150ms var(--ease);
+  transition: border-color var(--duration-fast) var(--ease-out), background var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
 }
 
 .input::placeholder {
@@ -1617,6 +1624,11 @@ select.input {
   padding: 20px;
   background: rgba(6, 11, 22, 0.48);
   backdrop-filter: blur(8px);
+  animation: modal-fade var(--duration-fast) var(--ease-out) both;
+}
+
+.modal.is-closing {
+  animation: modal-fade-out 160ms var(--ease-in) forwards;
 }
 
 .modal__panel {
@@ -1628,6 +1640,12 @@ select.input {
   border-radius: 28px;
   background: var(--surface);
   box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.4);
+  transform-origin: center;
+  animation: modal-panel var(--duration-base) var(--ease-out) both;
+}
+
+.modal.is-closing .modal__panel {
+  animation: modal-panel-out 180ms var(--ease-in) forwards;
 }
 
 .modal__head {
@@ -1686,7 +1704,7 @@ select.input {
   box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.5);
   font-size: 12.5px;
   font-weight: 500;
-  animation: toast-in 220ms var(--ease);
+  animation: toast-in var(--duration-base) var(--ease-out);
 }
 
 .toast--success {
@@ -1699,14 +1717,25 @@ select.input {
   color: #ffffff;
 }
 
+.toast--leaving {
+  animation: toast-out 180ms var(--ease-in) forwards;
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px) scale(0.98);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes toast-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
   }
 }
 
@@ -2594,7 +2623,7 @@ button.settings-row:not(:disabled):hover {
   color: var(--ink-3);
   font-size: 12px;
   font-weight: 500;
-  transition: background 150ms var(--ease), color 150ms var(--ease);
+  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
 }
 
 .segmented__item:hover {
@@ -2758,7 +2787,7 @@ button.settings-row:not(:disabled):hover {
     padding: 4px 10px;
     border-radius: 999px;
     box-sizing: content-box;
-    transition: background 150ms var(--ease), color 150ms var(--ease);
+    transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out);
   }
 
   .bottom-link--active {
@@ -2865,6 +2894,7 @@ button.settings-row:not(:disabled):hover {
     border-bottom: 0;
     border-left: 0;
     border-radius: 24px 24px 0 0;
+    transform-origin: center bottom;
   }
 
   .pay-card__amount {
@@ -2970,6 +3000,71 @@ button.settings-row:not(:disabled):hover {
   .welcome-subtitle {
     font-size: 14.5px;
   }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-panel {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes modal-panel-out {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+}
+
+@keyframes check-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.created-card__icon,
+.progress-item.is-done .progress-item__mark,
+.pay-card--paid .pay-card__note svg {
+  animation: check-pop 320ms var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

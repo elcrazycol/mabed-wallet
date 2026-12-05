@@ -1,5 +1,7 @@
 import {
   useEffect,
+  useRef,
+  useState,
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
@@ -74,8 +76,26 @@ export function Modal({
   children: ReactNode;
   footer?: ReactNode;
 }) {
+  const [mounted, setMounted] = useState(open);
+  const [closing, setClosing] = useState(false);
+
   useEffect(() => {
-    if (!open) return;
+    if (open) {
+      setMounted(true);
+      setClosing(false);
+      return;
+    }
+    if (!mounted) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setMounted(false);
+      setClosing(false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [open, mounted]);
+
+  useEffect(() => {
+    if (!mounted) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
     };
@@ -86,11 +106,15 @@ export function Modal({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [mounted, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
   return (
-    <div className="modal" role="presentation" onMouseDown={onClose}>
+    <div
+      className={`modal ${closing ? "is-closing" : ""}`}
+      role="presentation"
+      onMouseDown={onClose}
+    >
       <div
         className="modal__panel"
         role="dialog"
@@ -124,12 +148,24 @@ export function CopyButton({
   className?: string;
 }) {
   const toast = useToast();
+  const [copied, setCopied] = useState(false);
+  const timer = useRef<number | undefined>(undefined);
+
+  useEffect(() => {
+    return () => {
+      if (timer.current) window.clearTimeout(timer.current);
+    };
+  }, []);
+
   return (
     <button
-      className={`copy-btn ${className}`}
+      className={`copy-btn ${copied ? "is-copied" : ""} ${className}`}
       onClick={async () => {
         try {
           await copyText(value);
+          setCopied(true);
+          if (timer.current) window.clearTimeout(timer.current);
+          timer.current = window.setTimeout(() => setCopied(false), 1400);
           toast.show(label ?? "Скопировано", "success");
         } catch {
           toast.show("Не удалось скопировать", "error");
@@ -137,7 +173,7 @@ export function CopyButton({
       }}
       type="button"
     >
-      <IconCopy size={15} />
+      {copied ? <IconCheck size={15} /> : <IconCopy size={15} />}
       {label ? <span>{label}</span> : null}
     </button>
   );
