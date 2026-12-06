@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { ActivityRow } from "../components/ActivityRow.tsx";
+import { HistorySheet } from "../components/HistorySheet.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { Segmented, type SegmentedOption } from "../components/Segmented.tsx";
 import { IconRefresh, IconWarning } from "../components/icons.tsx";
@@ -19,6 +20,7 @@ export function Activity() {
   const { t, lang } = useI18n();
   const { assets, history, historyDegraded, refresh, loading } = useWallet();
   const [filter, setFilter] = useState<Filter>("all");
+  const [selected, setSelected] = useState<HistoryItem>();
 
   const filtered = useMemo(() => {
     if (filter === "all") return history;
@@ -39,7 +41,7 @@ export function Activity() {
   }, [filtered, lang]);
 
   return (
-    <div className="page">
+    <div className="page page--narrow activity-page">
       <PageHeader
         title={t("activity.title")}
         actions={
@@ -81,15 +83,28 @@ export function Activity() {
           {groups.map(([date, items]) => (
             <section className="history__group" key={date}>
               <h2 className="history__date">{date}</h2>
-              <div className="list list--activity">
+              <div className="history__list">
                 {items.map((item) => (
-                  <ActivityRow key={item.id} item={item} assets={assets} />
+                  <ActivityRow
+                    key={item.id}
+                    item={item}
+                    assets={assets}
+                    onOpen={setSelected}
+                  />
                 ))}
               </div>
             </section>
           ))}
         </div>
       )}
+
+      {selected ? (
+        <HistorySheet
+          item={selected}
+          assets={assets}
+          onClose={() => setSelected(undefined)}
+        />
+      ) : null}
     </div>
   );
 }

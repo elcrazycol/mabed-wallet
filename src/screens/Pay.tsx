@@ -8,32 +8,13 @@ import {
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
-import { IconCheck, IconWarning } from "../components/icons.tsx";
+import { IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useToast } from "../state/toast.tsx";
 import { useWallet } from "../state/wallet.tsx";
-
-function statusKey(status: IntentStatus) {
-  switch (status) {
-    case IntentStatus.INTENT_STATUS_OPEN:
-      return "pay.open" as const;
-    case IntentStatus.INTENT_STATUS_PAID:
-      return "pay.paid" as const;
-    case IntentStatus.INTENT_STATUS_SETTLED:
-      return "pay.settled" as const;
-    case IntentStatus.INTENT_STATUS_REFUNDED:
-      return "pay.refunded" as const;
-    case IntentStatus.INTENT_STATUS_CANCELLED:
-      return "pay.cancelled" as const;
-    case IntentStatus.INTENT_STATUS_EXPIRED:
-      return "pay.expired" as const;
-    default:
-      return "pay.open" as const;
-  }
-}
 
 type PayAction = "settle" | "refund" | "cancel";
 
@@ -98,14 +79,6 @@ export function Pay() {
     ? `${formatBaseUnits(coin.amount, decimals, lang)} ${symbol}`
     : "";
 
-  const statusLabel = intent ? t(statusKey(intent.status)) : "";
-  const tone =
-    intent?.status === IntentStatus.INTENT_STATUS_PAID ||
-    intent?.status === IntentStatus.INTENT_STATUS_SETTLED
-      ? "paid"
-      : intent?.status === IntentStatus.INTENT_STATUS_OPEN
-        ? "open"
-        : "closed";
   const canPay =
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
   const canManage =
@@ -219,15 +192,7 @@ export function Pay() {
     <div className="page page--narrow pay-page">
       <PageHeader title={t("pay.title")} />
 
-      <section className={`send-review pay-review pay-review--${tone}`}>
-        <div className="pay-review__top">
-          <span className={`pay-status pay-status--${tone}`}>
-            <span className="pay-status__dot" />
-            {statusLabel}
-          </span>
-          <span className="pay-review__network">devnet</span>
-        </div>
-
+      <section className="send-review pay-review">
         <div className="send-review__amount">{amountLabel}</div>
 
         <div className="send-review__recipient">
@@ -259,41 +224,31 @@ export function Pay() {
               <strong className="mono">{intent.orderId}</strong>
             </div>
           ) : null}
-          <div className="send-review__row">
-            <span>{t("home.network")}</span>
-            <strong>devnet</strong>
-          </div>
         </div>
       </section>
 
       {!action ? (
         <>
           {intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn ? (
-            <>
-              <div className="pay-card__note">
-                <IconCheck size={17} />
-                {t("pay.paidText")}
-              </div>
-              <div className="pay-card__actions">
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => setAction("settle")}
-                >
-                  {t("pay.settle")}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="md"
-                  onClick={() => setAction("refund")}
-                >
-                  {t("pay.refund")}
-                </Button>
-              </div>
-            </>
+            <div className="pay-card__actions">
+              <Button
+                variant="primary"
+                size="md"
+                onClick={() => setAction("settle")}
+              >
+                {t("pay.settle")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="md"
+                onClick={() => setAction("refund")}
+              >
+                {t("pay.refund")}
+              </Button>
+            </div>
           ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && isOwn ? (
             <>
-              <div className="pay-card__note">{t("pay.self")}</div>
+              <p className="pay-state">{t("pay.self")}</p>
               <Button
                 variant="ghost"
                 size="md"
@@ -304,17 +259,9 @@ export function Pay() {
               </Button>
             </>
           ) : intent.status === IntentStatus.INTENT_STATUS_PAID ? (
-            <div className="pay-card__note">
-              <IconCheck size={17} />
-              {t("pay.waiting")}
-            </div>
-          ) : intent.status === IntentStatus.INTENT_STATUS_SETTLED && isOwn ? (
-            <div className="pay-card__note">
-              <IconCheck size={17} />
-              {t("pay.settledNote")}
-            </div>
+            <p className="pay-state">{t("pay.waiting")}</p>
           ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && restrictedPayer ? (
-            <div className="pay-card__note">{t("pay.loginFirst")}</div>
+            <p className="pay-state">{t("pay.loginFirst")}</p>
           ) : null}
         </>
       ) : null}

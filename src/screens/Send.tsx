@@ -60,6 +60,16 @@ export function Send() {
   }, [assets, denom]);
 
   useEffect(() => {
+    if (!asset || !amount) return;
+    const next = sanitizeAmountInput(
+      amount.replace(",", "."),
+      asset.decimals,
+      lang === "ru" ? "," : ".",
+    );
+    if (next !== amount) setAmount(next);
+  }, [amount, asset, lang]);
+
+  useEffect(() => {
     const clean = recipient.trim();
     setResolved(undefined);
     setAddressOk(false);

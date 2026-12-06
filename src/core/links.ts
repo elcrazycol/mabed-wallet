@@ -147,3 +147,20 @@ export async function copyText(value: string): Promise<void> {
   document.execCommand("copy");
   textarea.remove();
 }
+
+
+export async function shareText(
+  title: string,
+  text: string,
+): Promise<"shared" | "copied"> {
+  if (navigator.share) {
+    try {
+      await navigator.share({ title, text });
+      return "shared";
+    } catch {
+      // User cancelled or sharing failed; fall back to clipboard.
+    }
+  }
+  await copyText(text);
+  return "copied";
+}

@@ -130,3 +130,16 @@ export function sanitizeAmountInput(
   if (dot === -1) return whole;
   return `${whole || "0"}${separator}${limited}`;
 }
+
+
+export function formatDateTime(iso: string | undefined, lang: Lang = "ru"): string {
+  if (!iso) return "";
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}

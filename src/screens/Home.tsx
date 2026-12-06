@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { ActivityRow } from "../components/ActivityRow.tsx";
 import { AssetRow } from "../components/AssetRow.tsx";
 import { DraggableCard } from "../components/DraggableCard.tsx";
+import { HistorySheet } from "../components/HistorySheet.tsx";
 import {
   IconChevron,
   IconHistory,
@@ -15,6 +16,7 @@ import {
 } from "../components/icons.tsx";
 import { Button, EmptyState } from "../components/ui.tsx";
 import { formatBaseUnits } from "../core/format.ts";
+import type { HistoryItem } from "../core/history.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
@@ -29,6 +31,7 @@ export function Home() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [swipeIntent, setSwipeIntent] = useState<"up" | "down" | null>(null);
+  const [selected, setSelected] = useState<HistoryItem>();
   const {
     name,
     assets,
@@ -177,11 +180,24 @@ export function Home() {
         ) : (
           <div className="list list--activity">
             {recent.map((item) => (
-              <ActivityRow key={item.id} item={item} assets={assets} />
+              <ActivityRow
+                key={item.id}
+                item={item}
+                assets={assets}
+                onOpen={setSelected}
+              />
             ))}
           </div>
         )}
       </section>
+
+      {selected ? (
+        <HistorySheet
+          item={selected}
+          assets={assets}
+          onClose={() => setSelected(undefined)}
+        />
+      ) : null}
     </div>
   );
 }

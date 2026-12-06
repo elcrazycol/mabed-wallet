@@ -1,5 +1,3 @@
-import { useNavigate } from "react-router-dom";
-
 import { formatBaseUnits, relativeTime, shortAddress, subdenomOf } from "../core/format.ts";
 import type { HistoryItem } from "../core/history.ts";
 import type { Asset } from "../core/chain.ts";
@@ -25,13 +23,14 @@ const incoming: HistoryItem["kind"][] = ["received", "request_settled"];
 export function ActivityRow({
   item,
   assets,
+  onOpen,
 }: {
   item: HistoryItem;
   assets: Asset[];
+  onOpen(item: HistoryItem): void;
 }) {
   const { t, lang } = useI18n();
   const { address, nameForAddress } = useWallet();
-  const navigate = useNavigate();
 
   const { base, denom } = splitCoin(item.amount);
   const asset = denom ? assets.find((value) => value.denom === denom) : undefined;
@@ -135,16 +134,14 @@ export function ActivityRow({
     </>
   );
 
-  if (item.intentId) {
-    return (
-      <button
-        className="activity-row activity-row--button"
-        onClick={() => navigate(`/pay/${encodeURIComponent(item.intentId!)}`)}
-        type="button"
-      >
-        {content}
-      </button>
-    );
-  }
-  return <div className="activity-row">{content}</div>;
+  return (
+    <button
+      className="activity-row activity-row--button"
+      onClick={() => onOpen(item)}
+      type="button"
+      aria-haspopup="dialog"
+    >
+      {content}
+    </button>
+  );
 }
