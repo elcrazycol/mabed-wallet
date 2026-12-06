@@ -1,10 +1,8 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
-import { PageHeader } from "../components/PageHeader.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconWarning } from "../components/icons.tsx";
-import { Button } from "../components/ui.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { clearSendDraft, type SendReviewDraft } from "../core/sendDraft.ts";
@@ -49,23 +47,24 @@ export function SendConfirm() {
 
   return (
     <div className="page page--narrow send-confirm">
-      <PageHeader
-        title={t("send.confirmPageTitle")}
-        actions={
-          <Button variant="ghost" size="sm" onClick={() => navigate("/send")}>
-            {t("send.edit")}
-          </Button>
-        }
-      />
+      <div className="send-confirm__top">
+        <span className="send-confirm__question">{t("send.confirmQuestion")}</span>
+        <button
+          className="text-link"
+          type="button"
+          onClick={() => navigate("/send")}
+        >
+          {t("send.edit")}
+        </button>
+      </div>
 
-      <section className="send-review">
-        <p className="send-review__question">{t("send.confirmQuestion")}</p>
-        <div className="send-review__amount">
+      <section className="send-confirm__hero">
+        <span className="send-confirm__eyebrow">{t("send.dockLabel")}</span>
+        <div className="send-confirm__amount">
           {amount}
           <span>{draft.symbol}</span>
         </div>
-
-        <div className="send-review__recipient">
+        <div className="send-confirm__recipient">
           <span className="send-review__avatar">
             {label.replace("@", "").slice(0, 1).toUpperCase()}
           </span>
@@ -76,24 +75,24 @@ export function SendConfirm() {
             ) : null}
           </span>
         </div>
-
-        <div className="send-review__rows">
-          <div className="send-review__row">
-            <span>{t("send.asset")}</span>
-            <strong>{draft.symbol}</strong>
-          </div>
-          {draft.memo ? (
-            <div className="send-review__row">
-              <span>{t("send.memo")}</span>
-              <strong>{draft.memo}</strong>
-            </div>
-          ) : null}
-          <div className="send-review__row">
-            <span>{t("home.network")}</span>
-            <strong>devnet</strong>
-          </div>
-        </div>
       </section>
+
+      <div className="send-confirm__details">
+        <div className="send-confirm__row">
+          <span>{t("send.recipient")}</span>
+          <strong className="mono">{draft.to}</strong>
+        </div>
+        <div className="send-confirm__row">
+          <span>{t("send.asset")}</span>
+          <strong>{draft.symbol}</strong>
+        </div>
+        {draft.memo ? (
+          <div className="send-confirm__row">
+            <span>{t("send.memo")}</span>
+            <strong>{draft.memo}</strong>
+          </div>
+        ) : null}
+      </div>
 
       <div className="send-confirm__slide">
         {error ? (
