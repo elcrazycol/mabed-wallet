@@ -103,6 +103,7 @@ export const en = {
   "send.confirmPageTitle": "Confirmation",
   "send.confirmQuestion": "Does everything look right?",
   "send.edit": "Edit",
+  "send.release": "Release to send",
   "send.slide": "Slide right to send",
   "send.slideHint": "A sent transfer cannot be cancelled.",
   "send.title": "Send",
@@ -140,6 +141,7 @@ export const en = {
 
   "request.title": "Request money",
   "request.subtitle": "Create an invoice. The link opens in the wallet with the amount.",
+  "request.amountHint": "The amount the payer will send",
   "request.amount": "Amount",
   "request.memo": "For",
   "request.memoPlaceholder": "For example, lunch",

@@ -5,7 +5,7 @@ import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconCheck, IconShare, IconWarning } from "../components/icons.tsx";
 import { Button, CopyButton, EmptyState, Field } from "../components/ui.tsx";
-import { formatBaseUnits, parseAmount } from "../core/format.ts";
+import { formatBaseUnits, parseAmount, sanitizeAmountInput } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import { buildWebIntentLink, shareLink } from "../core/links.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -34,6 +34,13 @@ export function Request() {
       return undefined;
     }
   }, [amount, asset]);
+  const amountError = amount
+    ? !amountBase
+      ? t("errors.amount")
+      : BigInt(amountBase) === 0n
+        ? t("send.amountZero")
+        : undefined
+    : undefined;
 
   const create = async () => {
     setError(undefined);
@@ -133,55 +140,94 @@ export function Request() {
           </div>
         </div>
       ) : (
-        <div className="form-card">
-          <Field label={t("request.amount")}>
-            <div className="amount-input">
+        <>
+          <div className="send-form">
+            <label
+              className={`send-island send-island--amount ${
+                amountError ? "is-error" : ""
+              }`}
+            >
+              <span className="send-island__label">{t("request.amount")}</span>
+              <span className="send-amount">
+                <input
+                  className="send-amount__input"
+                  value={amount}
+                  onChange={(event) =>
+                    asset &&
+                    setAmount(
+                      sanitizeAmountInput(
+                        event.target.value,
+                        asset.decimals,
+                        lang === "ru" ? "," : ".",
+                      ),
+                    )
+                  }
+                  placeholder="0"
+                  inputMode="decimal"
+                  autoComplete="off"
+                  aria-invalid={Boolean(amountError)}
+                />
+                <span className="send-amount__symbol">{asset?.symbol}</span>
+              </span>
+              <span className={`send-island__meta ${amountError ? "is-error" : ""}`}>
+                {amountError || t("request.amountHint")}
+              </span>
+            </label>
+
+            <label className="send-island">
+              <span className="send-island__label">{t("send.asset")}</span>
+              <select
+                className="send-asset"
+                value={asset?.denom ?? ""}
+                onChange={(event) => {
+                  const next = assets.find((value) => value.denom === event.target.value);
+                  setDenom(event.target.value);
+                  if (next) {
+                    setAmount((current) =>
+                      sanitizeAmountInput(
+                        current.replace(",", "."),
+                        next.decimals,
+                        lang === "ru" ? "," : ".",
+                      ),
+                    );
+                  }
+                }}
+              >
+                {assets.map((value) => (
+                  <option key={value.denom} value={value.denom}>
+                    {value.symbol}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="send-island">
+              <span className="send-island__label">
+                {t("request.memo")}
+                <span className="send-island__optional">{t("common.optional")}</span>
+              </span>
               <input
-                className="input input--amount"
-                value={amount}
-                onChange={(event) => setAmount(event.target.value)}
-                placeholder={t("send.amountPlaceholder")}
-                inputMode="decimal"
+                className="send-island__input"
+                value={memo}
+                onChange={(event) => setMemo(event.target.value)}
+                placeholder={t("request.memoPlaceholder")}
+                maxLength={256}
               />
-              <span className="amount-input__symbol">{asset?.symbol}</span>
-            </div>
-          </Field>
+            </label>
 
-          <Field label={t("send.asset")}>
-            <select
-              className="input"
-              value={asset?.denom ?? ""}
-              onChange={(event) => setDenom(event.target.value)}
-            >
-              {assets.map((value) => (
-                <option key={value.denom} value={value.denom}>
-                  {value.symbol}, {formatBaseUnits(value.amount, value.decimals, lang)}
-                </option>
-              ))}
-            </select>
-          </Field>
-
-          <Field label={t("request.memo")} hint={t("common.optional")}>
-            <input
-              className="input"
-              value={memo}
-              onChange={(event) => setMemo(event.target.value)}
-              placeholder={t("request.memoPlaceholder")}
-              maxLength={256}
-            />
-          </Field>
-
-          <Field label={t("request.ttl")}>
-            <select
-              className="input"
-              value={ttl}
-              onChange={(event) => setTtl(Number(event.target.value))}
-            >
-              <option value={3600}>{t("request.ttl1h")}</option>
-              <option value={86400}>{t("request.ttl24h")}</option>
-              <option value={604800}>{t("request.ttl7d")}</option>
-            </select>
-          </Field>
+            <label className="send-island">
+              <span className="send-island__label">{t("request.ttl")}</span>
+              <select
+                className="send-asset"
+                value={ttl}
+                onChange={(event) => setTtl(Number(event.target.value))}
+              >
+                <option value={3600}>{t("request.ttl1h")}</option>
+                <option value={86400}>{t("request.ttl24h")}</option>
+                <option value={604800}>{t("request.ttl7d")}</option>
+              </select>
+            </label>
+          </div>
 
           {error ? (
             <div className="banner banner--error">
@@ -195,11 +241,12 @@ export function Request() {
             size="md"
             className="btn--full"
             loading={busy}
+            disabled={!amountBase || BigInt(amountBase) === 0n}
             onClick={() => void create()}
           >
             {busy ? t("request.creating") : t("request.create")}
           </Button>
-        </div>
+        </>
       )}
     </div>
   );

@@ -2,10 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconCheck } from "../components/icons.tsx";
+import { IconArrowRight, IconCheck } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import { addressFromBytes, addressToBytes, type NameInfo } from "@mabed/sdk";
-import { formatBaseUnits, parseAmount, shortAddress } from "../core/format.ts";
+import {
+  formatBaseUnits,
+  parseAmount,
+  sanitizeAmountInput,
+  shortAddress,
+} from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import {
   readSendFormDraft,
@@ -17,22 +22,6 @@ import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
 const addressPattern = /^mbd1[a-z0-9]{20,}$/;
-
-/** Keeps digits and one decimal separator, and limits the fractional part. */
-function sanitizeAmount(value: string, decimals: number, separator = "."): string {
-  let clean = value
-    .replace(/\s/g, "")
-    .replace(/,/g, ".")
-    .replace(/[^\d.]/g, "");
-  const dot = clean.indexOf(".");
-  if (dot !== -1) {
-    clean = `${clean.slice(0, dot + 1)}${clean.slice(dot + 1).replace(/\./g, "")}`;
-  }
-  const [whole = "", fraction = ""] = clean.split(".");
-  const limited = fraction.slice(0, decimals);
-  if (dot === -1) return whole;
-  return `${whole || "0"}${separator}${limited}`;
-}
 
 export function Send() {
   const { t, lang } = useI18n();
@@ -172,7 +161,7 @@ export function Send() {
     setDenom(nextDenom);
     if (next) {
       setAmount((current) =>
-        sanitizeAmount(current.replace(",", "."), next.decimals, lang === "ru" ? "," : "."),
+        sanitizeAmountInput(current.replace(",", "."), next.decimals, lang === "ru" ? "," : "."),
       );
     }
   };
@@ -231,8 +220,9 @@ export function Send() {
   }
 
   return (
-    <div className="page page--narrow">
-      <PageHeader title={t("send.title")} />
+    <>
+      <div className="page page--narrow send-page">
+        <PageHeader title={t("send.title")} />
 
       <div className="send-form">
         <label
@@ -303,7 +293,7 @@ export function Send() {
               onChange={(event) =>
                 asset &&
                 setAmount(
-                  sanitizeAmount(
+                  sanitizeAmountInput(
                     event.target.value,
                     asset.decimals,
                     lang === "ru" ? "," : ".",
@@ -343,17 +333,17 @@ export function Send() {
           />
         </label>
       </div>
+      </div>
 
-      <Button
-        variant="primary"
-        size="md"
-        className="btn--full"
-        loading={resolving}
+      <button
+        className="send-next"
+        type="button"
+        aria-label={t("common.continue")}
         disabled={!canContinue}
         onClick={continueToReview}
       >
-        {t("common.continue")}
-      </Button>
-    </div>
+        {resolving ? <Spinner size={20} /> : <IconArrowRight size={24} />}
+      </button>
+    </>
   );
 }

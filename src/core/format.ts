@@ -106,3 +106,27 @@ export function subdenomOf(denom: string): string {
 export function formatFee(amount: string, denom: string, decimals = 6): string {
   return `${formatBaseUnits(amount, decimals)} ${subdenomOf(denom)}`;
 }
+
+
+/**
+ * Keeps digits and one decimal separator, and limits the fractional part to
+ * the asset's precision. Used by amount inputs while typing.
+ */
+export function sanitizeAmountInput(
+  value: string,
+  decimals: number,
+  separator = ".",
+): string {
+  let clean = value
+    .replace(/\s/g, "")
+    .replace(/,/g, ".")
+    .replace(/[^\d.]/g, "");
+  const dot = clean.indexOf(".");
+  if (dot !== -1) {
+    clean = `${clean.slice(0, dot + 1)}${clean.slice(dot + 1).replace(/\./g, "")}`;
+  }
+  const [whole = "", fraction = ""] = clean.split(".");
+  const limited = fraction.slice(0, decimals);
+  if (dot === -1) return whole;
+  return `${whole || "0"}${separator}${limited}`;
+}

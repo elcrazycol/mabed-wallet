@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconShare } from "../components/icons.tsx";
-import { Button, CopyButton } from "../components/ui.tsx";
+import { Button } from "../components/ui.tsx";
 import { buildWebSendLink, shareLink } from "../core/links.ts";
 
 import { useI18n } from "../i18n/index.tsx";
@@ -28,34 +28,40 @@ export function Receive() {
   };
 
   return (
-    <div className="page page--narrow">
+    <div className="page page--narrow receive-page">
       <PageHeader title={t("receive.title")} />
 
-      <div className="receive-card">
-        <QRCodeView value={link} />
-        <div className="receive-card__address mono">{address}</div>
-        {name ? <div className="receive-card__meta">@{name.name}</div> : null}
-        <div className="receive-card__actions">
-          <CopyButton value={address ?? ""} label={t("receive.copyAddress")} />
-          <Button variant="secondary" size="sm" onClick={share}>
-            <IconShare size={16} />
-            {t("receive.shareAddress")}
-          </Button>
-        </div>
+      <div className="receive-stage">
+        <QRCodeView value={link} size={236} />
       </div>
+
+      <div className="receive-id">
+        <span className="receive-id__label">
+          {name ? `@${name.name}` : t("receive.address")}
+        </span>
+        <span className="receive-id__address mono">{address}</span>
+      </div>
+
+      <Button
+        variant="primary"
+        size="md"
+        className="btn--full"
+        onClick={() => void share()}
+      >
+        <IconShare size={17} />
+        {t("receive.shareAddress")}
+      </Button>
 
       <p className="hint hint--center">{t("receive.qrHint")}</p>
 
-      <div className="section section--flush">
-        <Button
-          variant="primary"
-          size="md"
-          className="btn--full"
-          onClick={() => navigate("/request")}
-        >
-          {t("receive.requestWithAmount")}
-        </Button>
-      </div>
+      <Button
+        variant="secondary"
+        size="md"
+        className="btn--full"
+        onClick={() => navigate("/request")}
+      >
+        {t("receive.requestWithAmount")}
+      </Button>
     </div>
   );
 }

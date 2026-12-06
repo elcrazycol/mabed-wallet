@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Archive,
   ArrowDown,
+  ArrowRight,
   ArrowDownLeft,
   ArrowUp,
   ArrowUpRight,
@@ -61,6 +62,7 @@ export const IconPlus = icon(Plus, 18);
 export const IconSearch = icon(Search, 18);
 export const IconWarning = icon(AlertTriangle, 18);
 export const IconChevron = icon(ChevronRight, 16);
+export const IconArrowRight = icon(ArrowRight, 22);
 export const IconChevronDown = icon(ChevronDown, 15);
 export const IconShare = icon(Share, 17);
 export const IconArrowUpRight = icon(ArrowUpRight, 17);

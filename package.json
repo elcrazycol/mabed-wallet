@@ -14,7 +14,7 @@
     "@fontsource-variable/inter": "^5.3.0",
     "@mabed/sdk": "file:../maybeblockchain/sdk-ts",
     "lucide-react": "^1.87.0",
-    "qrcode.react": "^4.2.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7"

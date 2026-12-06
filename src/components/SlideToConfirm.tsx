@@ -10,21 +10,25 @@ import { Spinner } from "./ui.tsx";
 
 export function SlideToConfirm({
   label,
+  releaseLabel,
   sendingLabel,
   disabled = false,
   onConfirm,
 }: {
   label: string;
+  releaseLabel: string;
   sendingLabel: string;
   disabled?: boolean;
   onConfirm(): Promise<void>;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
   const startRef = useRef(0);
+  const offsetRef = useRef(0);
   const triggeredRef = useRef(false);
   const [max, setMax] = useState(0);
   const [offset, setOffset] = useState(0);
   const [dragging, setDragging] = useState(false);
+  const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -38,13 +42,19 @@ export function SlideToConfirm({
   }, []);
 
   useEffect(() => {
-    if (!busy) setOffset(0);
+    if (!busy) {
+      offsetRef.current = 0;
+      setOffset(0);
+      setReady(false);
+    }
   }, [busy]);
 
   const trigger = async () => {
     if (busy || disabled || triggeredRef.current) return;
     triggeredRef.current = true;
+    offsetRef.current = max;
     setOffset(max);
+    setReady(false);
     setBusy(true);
     try {
       navigator.vibrate?.(12);
@@ -54,6 +64,7 @@ export function SlideToConfirm({
     try {
       await onConfirm();
     } catch {
+      offsetRef.current = 0;
       setOffset(0);
       triggeredRef.current = false;
     } finally {
@@ -69,19 +80,29 @@ export function SlideToConfirm({
       // Pointer capture is best-effort; synthetic events may not support it.
     }
     startRef.current = event.clientX - offset;
+    offsetRef.current = offset;
     setDragging(true);
+    setReady(false);
   };
 
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!dragging || busy) return;
     const next = Math.min(max, Math.max(0, event.clientX - startRef.current));
+    offsetRef.current = next;
     setOffset(next);
-    if (max > 0 && next >= max * 0.9) void trigger();
+    setReady(max > 0 && next >= max * 0.9);
   };
 
   const onPointerUp = () => {
     setDragging(false);
-    if (!triggeredRef.current) setOffset(0);
+    setReady(false);
+    if (triggeredRef.current) return;
+    if (max > 0 && offsetRef.current >= max * 0.9) {
+      void trigger();
+      return;
+    }
+    offsetRef.current = 0;
+    setOffset(0);
   };
 
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -93,20 +114,25 @@ export function SlideToConfirm({
     }
     if (event.key === "ArrowRight" && max > 0) {
       event.preventDefault();
-      const next = Math.min(max, offset + max * 0.2);
+      const next = Math.min(max, offsetRef.current + max * 0.2);
+      offsetRef.current = next;
       setOffset(next);
-      if (next >= max * 0.9) void trigger();
+      setReady(next >= max * 0.9);
     }
     if (event.key === "ArrowLeft") {
       event.preventDefault();
+      offsetRef.current = 0;
       setOffset(0);
+      setReady(false);
     }
   };
 
   return (
     <div
       ref={trackRef}
-      className={`slide ${dragging ? "is-dragging" : ""} ${busy ? "is-busy" : ""}`}
+      className={`slide ${dragging ? "is-dragging" : ""} ${
+        ready ? "is-ready" : ""
+      } ${busy ? "is-busy" : ""}`}
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label={label}
@@ -120,7 +146,9 @@ export function SlideToConfirm({
         className="slide__fill"
         style={{ width: `${Math.min(100, ((offset + 54) / Math.max(1, max + 54)) * 100)}%` }}
       />
-      <span className="slide__label">{busy ? sendingLabel : label}</span>
+      <span className="slide__label">
+        {busy ? sendingLabel : ready ? releaseLabel : label}
+      </span>
       <div
         className="slide__knob"
         style={{ transform: `translateX(${offset}px)` }}

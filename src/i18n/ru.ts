@@ -101,6 +101,7 @@ export const ru = {
   "send.confirmPageTitle": "Подтверждение",
   "send.confirmQuestion": "Всё верно?",
   "send.edit": "Изменить",
+  "send.release": "Отпустите, чтобы отправить",
   "send.slide": "Потяните вправо, чтобы отправить",
   "send.slideHint": "После подтверждения отменить перевод нельзя.",
   "send.title": "Отправить",
@@ -138,6 +139,7 @@ export const ru = {
 
   "request.title": "Запросить деньги",
   "request.subtitle": "Создайте счёт. Ссылка откроется в кошельке и покажет сумму.",
+  "request.amountHint": "Сумма, которую заплатит покупатель",
   "request.amount": "Сумма",
   "request.memo": "За что",
   "request.memoPlaceholder": "Например, обед",

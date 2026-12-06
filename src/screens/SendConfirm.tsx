@@ -104,6 +104,7 @@ export function SendConfirm() {
         ) : null}
         <SlideToConfirm
           label={t("send.slide")}
+          releaseLabel={t("send.release")}
           sendingLabel={t("send.sending")}
           onConfirm={confirm}
         />
