@@ -46,7 +46,7 @@ export function Activity() {
         title={t("activity.title")}
         actions={
           <button
-            className="icon-btn"
+            className="activity-refresh"
             onClick={() => void refresh()}
             aria-label={t("home.refresh")}
           >

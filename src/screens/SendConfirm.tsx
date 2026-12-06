@@ -47,17 +47,6 @@ export function SendConfirm() {
 
   return (
     <div className="page page--narrow send-confirm">
-      <div className="send-confirm__top">
-        <span className="send-confirm__question">{t("send.confirmQuestion")}</span>
-        <button
-          className="text-link"
-          type="button"
-          onClick={() => navigate("/send")}
-        >
-          {t("send.edit")}
-        </button>
-      </div>
-
       <section className="send-confirm__hero">
         <span className="send-confirm__eyebrow">{t("send.dockLabel")}</span>
         <div className="send-confirm__amount">
@@ -65,15 +54,10 @@ export function SendConfirm() {
           <span>{draft.symbol}</span>
         </div>
         <div className="send-confirm__recipient">
-          <span className="send-review__avatar">
-            {label.replace("@", "").slice(0, 1).toUpperCase()}
-          </span>
-          <span className="send-review__person">
-            <strong>{named ? label : shortAddress(draft.to)}</strong>
-            {named ? (
-              <small className="mono">{shortAddress(draft.to)}</small>
-            ) : null}
-          </span>
+          <strong>{named ? label : shortAddress(draft.to)}</strong>
+          {named ? (
+            <span className="mono">{shortAddress(draft.to)}</span>
+          ) : null}
         </div>
       </section>
 
@@ -107,7 +91,6 @@ export function SendConfirm() {
           sendingLabel={t("send.sending")}
           onConfirm={confirm}
         />
-        <p className="send-confirm__hint">{t("send.slideHint")}</p>
       </div>
     </div>
   );

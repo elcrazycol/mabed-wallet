@@ -138,7 +138,7 @@ export function Home() {
             }
           />
         ) : (
-          <div className="list list--card">
+          <div className="asset-list">
             {assets.map((asset) => (
               <AssetRow
                 key={asset.denom}
@@ -178,7 +178,7 @@ export function Home() {
             }
           />
         ) : (
-          <div className="list list--activity">
+          <div className="history__list">
             {recent.map((item) => (
               <ActivityRow
                 key={item.id}
