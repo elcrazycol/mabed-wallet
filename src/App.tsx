@@ -4,10 +4,12 @@ import { Layout } from "./components/Layout.tsx";
 import { Splash } from "./components/Splash.tsx";
 import { Activity } from "./screens/Activity.tsx";
 import { Create } from "./screens/Create.tsx";
+import { Guardians } from "./screens/Guardians.tsx";
 import { Home } from "./screens/Home.tsx";
 import { Import } from "./screens/Import.tsx";
 import { NeedsAccount } from "./screens/NeedsAccount.tsx";
 import { Pay } from "./screens/Pay.tsx";
+import { Phrase } from "./screens/Phrase.tsx";
 import { People } from "./screens/People.tsx";
 import { Receive } from "./screens/Receive.tsx";
 import { Recovery } from "./screens/Recovery.tsx";
@@ -45,6 +47,8 @@ export default function App() {
             <Route path="activity" element={<Activity />} />
             <Route path="settings" element={<Settings />} />
             <Route path="settings/recovery" element={<Recovery />} />
+          <Route path="settings/guardians" element={<Guardians />} />
+          <Route path="settings/phrase" element={<Phrase />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

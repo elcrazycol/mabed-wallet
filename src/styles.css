@@ -3302,3 +3302,135 @@ button.settings-row:not(:disabled):hover {
     height: 44px;
   }
 }
+
+/* ------------------------------------------------------------------------- */
+/* Guardians, recovery phrase                                                */
+/* ------------------------------------------------------------------------- */
+
+.guardian-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.guardian-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.guardian-row__avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.guardian-row__main {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.guardian-row__name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guardian-row__address {
+  color: var(--ink-3);
+  font-size: 11px;
+}
+
+.inline-field {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.inline-field .input {
+  flex: 1;
+  min-width: 0;
+}
+
+.inline-field .btn {
+  min-height: 52px;
+  border-radius: 14px;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.choice {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.choice:hover {
+  border-color: var(--line-strong);
+}
+
+.choice.is-active {
+  border-color: color-mix(in srgb, var(--brand) 32%, transparent);
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.phrase-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.phrase-word {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.phrase-word__index {
+  flex: 0 0 auto;
+  width: 14px;
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+@media (max-width: 380px) {
+  .phrase-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

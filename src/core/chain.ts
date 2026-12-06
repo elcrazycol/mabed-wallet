@@ -1,5 +1,8 @@
 import { Bip39 } from "@cosmjs/crypto";
 import {
+  addressFromBytes,
+  addressFromMnemonic,
+  addressFromPubkey,
   addressToBytes,
   claimName as sdkClaimName,
   connectIndexer,
@@ -10,6 +13,7 @@ import {
   payIntent,
   releaseName as sdkReleaseName,
   resolveName,
+  setGuardians as sdkSetGuardians,
   transfer,
   type IndexerClient,
   type MabedContext,
@@ -20,6 +24,7 @@ import {
 import { randomBytes } from "./base64.ts";
 import { config } from "./config.ts";
 import { formatBaseUnits, subdenomOf, type Lang } from "./format.ts";
+import { readRecoveryFile, type RecoveryFile } from "./vault.ts";
 
 export interface Asset {
   denom: string;
@@ -119,6 +124,93 @@ async function describeAsset(
     metadataCache.set(denom, fallback);
     return { ...fallback, amount };
   }
+}
+
+export interface GuardianView {
+  address: string;
+  pubkey: Uint8Array;
+}
+
+export interface GuardianPolicyView {
+  guardians: GuardianView[];
+  threshold: number;
+  timelockSeconds: number;
+}
+
+export async function loadGuardianPolicy(
+  queries: MabedQueries,
+  address: string,
+): Promise<GuardianPolicyView | undefined> {
+  try {
+    const response = await queries.accounts.Account({
+      address: addressToBytes(address),
+    });
+    const policy = response.account?.guardians;
+    if (!policy) return undefined;
+    return {
+      guardians: policy.keys.map((pubkey) => ({
+        pubkey,
+        address: addressFromPubkey(pubkey),
+      })),
+      threshold: policy.threshold,
+      timelockSeconds: policy.timelockSeconds,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Resolves a guardian by @name or address and reads their active key. */
+export async function lookupGuardian(
+  queries: MabedQueries,
+  input: string,
+): Promise<GuardianView> {
+  const value = input.trim();
+  if (!value) throw new Error("guardian is empty");
+  let address = value;
+  if (value.startsWith("@")) {
+    const record = await resolveName(queries, value.slice(1));
+    if (!record) throw new Error("guardian name not found");
+    address = addressFromBytes(record.owner);
+  }
+  addressToBytes(address);
+  const response = await queries.accounts.Account({
+    address: addressToBytes(address),
+  });
+  const active = response.account?.keys.find((key) => key.role === 1);
+  if (!active) throw new Error("guardian account not found");
+  return { address, pubkey: active.pubkey };
+}
+
+export async function saveGuardianPolicy(
+  ctx: MabedContext,
+  policy: GuardianPolicyView,
+): Promise<void> {
+  const response = await sdkSetGuardians(ctx, {
+    keys: policy.guardians.map((guardian) => guardian.pubkey),
+    threshold: policy.threshold,
+    timelockSeconds: policy.timelockSeconds,
+  });
+  if (response.code !== 0) {
+    throw new Error(
+      response.rawLog || `guardians failed with code ${response.code}`,
+    );
+  }
+}
+
+export interface RecoveryCheck {
+  address: string;
+  matches: boolean;
+}
+
+/** Decrypts a recovery file and proves which address its phrase controls. */
+export async function checkRecoveryFile(
+  file: RecoveryFile,
+  passphrase: string,
+): Promise<RecoveryCheck> {
+  const mnemonic = await readRecoveryFile(file, passphrase);
+  const address = await addressFromMnemonic(mnemonic);
+  return { address, matches: address === file.address };
 }
 
 export async function loadName(

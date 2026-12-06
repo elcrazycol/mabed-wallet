@@ -9,12 +9,14 @@ This repository is intentionally separate from the chain. The chain owns
 consensus, accounts, assets and names; the wallet owns the consumer experience.
 It consumes `@mabed/sdk` and never contains protocol code.
 
-- **Status:** Phase 5 vertical slice. Works against a local devnet.
+- **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
+  guardian policy, recovery-file checks and an advanced 24-word phrase export
+  are in; approval links for guardian recovery are next.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
-- **Next:** real P-256 passkey signatures (Phase 6), guardian recovery UI,
-  subscriptions, the reference shop, and a native Android app.
+- **Next:** guardian recovery approval links, real P-256 passkey signatures
+  (Phase 6), subscriptions, the reference shop, and a native Android app.
 
 ## Run it
 
@@ -86,7 +88,10 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
 - Pay: invoice screen for payer and payee, human status, settle/refund/cancel.
 - People: on-chain `@name` search, local contacts, recent counterparties.
 - History: indexer-backed transfers and intents, grouped by day, no fee noise.
-- Recovery: passphrase-encrypted recovery file; import on a new device.
+- Recovery: passphrase-encrypted recovery file, local check of a file and its
+  password, and an advanced 24-word phrase export behind biometrics.
+- Guardians: 2–5 guardian addresses, a signature threshold and a timelock,
+  stored on-chain. Recovery approval links come next.
 - Settings: profile, network, RU/EN, light/dark/system, recovery, reset.
 - PWA manifest and service worker; desktop sidebar and mobile bottom navigation.
 
@@ -141,6 +146,11 @@ This is a **non-custodial local wallet**, not a server account.
 Real passkeys that sign transactions directly require the P-256 verifier from
 Phase 6. This wallet is structured so the signing layer can be swapped without
 rewriting the screens.
+
+The 24-word phrase is the key itself. It is an advanced fallback, not the
+default recovery path: the app hides it behind biometrics, never stores a copy
+of the screen, and warns that a rotated on-chain key can make an old phrase
+stale. The default path stays the encrypted file plus on-chain guardians.
 
 ## Design notes
 

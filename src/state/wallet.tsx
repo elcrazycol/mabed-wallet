@@ -25,17 +25,22 @@ import {
   connectWallet,
   createRequest,
   loadAssets,
+  loadGuardianPolicy,
   loadIntent,
   loadName,
+  lookupGuardian,
   resolveRecipient,
   makeIndexer,
   newMnemonic,
   payRequest,
   releaseName,
   requestFaucet,
+  saveGuardianPolicy,
   sendTransfer,
   type Asset,
   type CreatedRequest,
+  type GuardianPolicyView,
+  type GuardianView,
 } from "../core/chain.ts";
 import { config, STORAGE_KEYS } from "../core/config.ts";
 import { loadHistory, type HistoryItem } from "../core/history.ts";
@@ -82,6 +87,7 @@ interface WalletValue {
   history: HistoryItem[];
   historyDegraded: boolean;
   namesByAddress: Record<string, string>;
+  guardians?: GuardianPolicyView;
   biometricOk: boolean;
   recoveryReady: boolean;
   error?: string;
@@ -123,6 +129,10 @@ interface WalletValue {
   reset(): Promise<void>;
   setPrimaryDenom(denom: string): void;
   nameForAddress(address?: string): string | undefined;
+  loadGuardians(): Promise<GuardianPolicyView | undefined>;
+  lookupGuardian(input: string): Promise<GuardianView>;
+  saveGuardians(policy: GuardianPolicyView): Promise<void>;
+  revealPhrase(): Promise<string>;
   dismissError(): void;
 }
 
@@ -154,6 +164,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyDegraded, setHistoryDegraded] = useState(false);
   const [namesByAddress, setNamesByAddress] = useState<Record<string, string>>({});
+  const [guardians, setGuardians] = useState<GuardianPolicyView>();
   const [biometricOk, setBiometricOk] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(
     () => readStorage(STORAGE_KEYS.recoveryReady) === "1",
@@ -227,6 +238,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setAssets([]);
     setHistory([]);
     setNamesByAddress({});
+    setGuardians(undefined);
     setName(undefined);
     setPhase(vault ? "locked" : "empty");
   }, [clearTimer, disconnect, vault]);
@@ -631,6 +643,40 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     return loadIntent(queriesRef.current, intentId);
   }, []);
 
+  const loadGuardians = useCallback(async () => {
+    const queries = queriesRef.current;
+    const current = address;
+    if (!queries || !current) throw new Error("wallet is locked");
+    return loadGuardianPolicy(queries, current);
+  }, [address]);
+
+  const lookupGuardianForWallet = useCallback(async (input: string) => {
+    const queries = queriesRef.current;
+    if (!queries) throw new Error("wallet is locked");
+    return lookupGuardian(queries, input);
+  }, []);
+
+  const saveGuardians = useCallback(
+    async (policy: GuardianPolicyView) => {
+      const ctx = ctxRef.current;
+      if (!ctx) throw new Error("wallet is locked");
+      await saveGuardianPolicy(ctx, policy);
+      setGuardians(policy);
+    },
+    [],
+  );
+
+  const revealPhrase = useCallback(async () => {
+    const mnemonic = mnemonicRef.current;
+    if (!mnemonic) throw new Error("wallet is locked");
+    if (vault?.credentialId) {
+      await assertBiometric(vault.credentialId);
+    } else if (!config.insecureUnlock) {
+      throw new Error("passkey is not configured");
+    }
+    return mnemonic;
+  }, [vault]);
+
   const makeRecovery = useCallback(
     async (passphrase: string) => {
       const mnemonic = mnemonicRef.current;
@@ -686,6 +732,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setAssets([]);
     setHistory([]);
     setNamesByAddress({});
+    setGuardians(undefined);
     namesCacheRef.current = {};
     setPhase("empty");
     setRecoveryReady(false);
@@ -734,6 +781,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       history,
       historyDegraded,
       namesByAddress,
+      guardians,
       biometricOk,
       recoveryReady,
       error,
@@ -758,6 +806,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       reset,
       setPrimaryDenom,
       nameForAddress,
+      loadGuardians,
+      lookupGuardian: lookupGuardianForWallet,
+      saveGuardians,
+      revealPhrase,
       dismissError,
     }),
     [
@@ -770,6 +822,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       history,
       historyDegraded,
       namesByAddress,
+      guardians,
       biometricOk,
       recoveryReady,
       error,
@@ -794,6 +847,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       reset,
       setPrimaryDenom,
       nameForAddress,
+      loadGuardians,
+      lookupGuardianForWallet,
+      saveGuardians,
+      revealPhrase,
       dismissError,
     ],
   );

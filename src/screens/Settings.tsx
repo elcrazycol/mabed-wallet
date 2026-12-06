@@ -40,6 +40,7 @@ export function Settings() {
   const {
     name,
     address,
+    guardians,
     recoveryReady,
     lock,
     reset,
@@ -90,6 +91,23 @@ export function Settings() {
             label={t("settings.recovery")}
             value={recoveryReady ? t("settings.recoveryReady") : t("settings.recoveryMissing")}
             onClick={() => navigate("/settings/recovery")}
+          />
+          <Row
+            label={t("settings.guardians")}
+            value={
+              guardians && guardians.guardians.length > 0
+                ? t("settings.guardiansValue", {
+                    threshold: guardians.threshold,
+                    count: guardians.guardians.length,
+                  })
+                : t("settings.guardiansNone")
+            }
+            onClick={() => navigate("/settings/guardians")}
+          />
+          <Row
+            label={t("settings.phrase")}
+            value={t("settings.phraseValue")}
+            onClick={() => navigate("/settings/phrase")}
           />
         </div>
       </section>

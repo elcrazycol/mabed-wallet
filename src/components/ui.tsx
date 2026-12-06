@@ -141,10 +141,12 @@ export function Modal({
 export function CopyButton({
   value,
   label,
+  toastLabel,
   className = "",
 }: {
   value: string;
   label?: string;
+  toastLabel?: string;
   className?: string;
 }) {
   const toast = useToast();
@@ -166,7 +168,7 @@ export function CopyButton({
           setCopied(true);
           if (timer.current) window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => setCopied(false), 1400);
-          toast.show(label ?? "Скопировано", "success");
+          toast.show(toastLabel ?? label ?? "Скопировано", "success");
         } catch {
           toast.show("Не удалось скопировать", "error");
         }
