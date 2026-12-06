@@ -4589,6 +4589,15 @@ button.settings-row:not(:disabled):hover {
   border-radius: 0;
 }
 
+.tx-sheet.is-closing {
+  animation: tx-down 280ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.tx-backdrop.is-closing {
+  pointer-events: none;
+  animation: tx-fade-out 240ms var(--ease-in) forwards;
+}
+
 .tx-sheet__handle {
   display: grid;
   place-items: center;
@@ -4771,6 +4780,26 @@ button.settings-row:not(:disabled):hover {
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes tx-down {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0.4;
+    transform: translateY(110%);
+  }
+}
+
+@keyframes tx-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
   }
 }
 

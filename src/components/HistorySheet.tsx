@@ -19,7 +19,6 @@ import {
   IconArrowUpRight,
   IconBack,
   IconCheck,
-  IconClose,
   IconRepeat,
   IconRequest,
   IconShare,
@@ -58,13 +57,23 @@ export function HistorySheet({
   const navigate = useNavigate();
   const [height, setHeight] = useState(peekHeight);
   const [dragging, setDragging] = useState(false);
+  const [closing, setClosing] = useState(false);
   const heightRef = useRef(height);
   const dragRef = useRef({ startY: 0, startHeight: 0, moved: 0 });
   const bodyRef = useRef<HTMLDivElement>(null);
+  const closingRef = useRef(false);
+  const closeTimerRef = useRef<number | undefined>(undefined);
 
   const peek = peekHeight();
   const full = fullHeight();
   const expanded = height >= full - 2;
+
+  const close = () => {
+    if (closingRef.current) return;
+    closingRef.current = true;
+    setClosing(true);
+    closeTimerRef.current = window.setTimeout(onClose, 280);
+  };
   const showDetails = height > peek + 40;
 
   useEffect(() => {
@@ -75,13 +84,15 @@ export function HistorySheet({
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape") close();
     };
     document.addEventListener("keydown", onKey);
     return () => {
       document.body.style.overflow = previous;
       document.removeEventListener("keydown", onKey);
+      if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [onClose]);
 
   useEffect(() => {
@@ -134,7 +145,7 @@ export function HistorySheet({
       return;
     }
     if (heightRef.current < peek * 0.78) {
-      onClose();
+      close();
       return;
     }
     const next = heightRef.current > (peek + full) / 2 ? full : peek;
@@ -253,11 +264,14 @@ export function HistorySheet({
   const dateLabel = formatDateTime(item.blockTime, lang);
 
   return createPortal(
-    <div className="tx-backdrop" onPointerDown={onClose}>
+    <div
+      className={`tx-backdrop ${closing ? "is-closing" : ""}`}
+      onPointerDown={close}
+    >
       <div
         className={`tx-sheet ${dragging ? "is-dragging" : ""} ${
           expanded ? "is-expanded" : ""
-        }`}
+        } ${closing ? "is-closing" : ""}`}
         style={{ height }}
         role="dialog"
         aria-modal="true"
@@ -274,21 +288,16 @@ export function HistorySheet({
           <span className="tx-sheet__grabber" />
         </div>
 
-        <button
-          className={
-            expanded
-              ? "back-arrow tx-sheet__close is-back"
-              : "icon-btn tx-sheet__close"
-          }
-          type="button"
-          aria-label={expanded ? t("common.back") : t("common.close")}
-          onClick={() => {
-            if (expanded) setSheetHeight(peek);
-            else onClose();
-          }}
-        >
-          {expanded ? <IconBack size={22} /> : <IconClose size={18} />}
-        </button>
+        {expanded && !closing ? (
+          <button
+            className="back-arrow tx-sheet__close is-back"
+            type="button"
+            aria-label={t("common.back")}
+            onClick={() => setSheetHeight(peek)}
+          >
+            <IconBack size={22} />
+          </button>
+        ) : null}
 
         <div className="tx-sheet__body" ref={bodyRef}>
           <div className="tx-hero">
