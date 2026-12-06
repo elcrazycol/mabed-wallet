@@ -3754,10 +3754,9 @@ button.settings-row:not(:disabled):hover {
   flex-direction: column;
   gap: 6px;
   padding: 15px 16px;
-  border: 1px solid var(--line);
+  border: 1px solid transparent;
   border-radius: 22px;
-  background: var(--surface);
-  box-shadow: 0 12px 32px -28px rgba(10, 22, 40, 0.3);
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
   cursor: text;
   transition:
     border-color var(--duration-fast) var(--ease-out),
@@ -3765,16 +3764,11 @@ button.settings-row:not(:disabled):hover {
 }
 
 .send-island:focus-within {
-  border-color: var(--brand);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 12%, transparent);
+  border-color: color-mix(in srgb, var(--brand) 30%, transparent);
 }
 
 .send-island.is-error {
   border-color: color-mix(in srgb, var(--negative) 42%, var(--line));
-}
-
-.send-island.is-valid {
-  border-color: color-mix(in srgb, var(--positive) 28%, var(--line));
 }
 
 .send-island__label {
@@ -3848,11 +3842,6 @@ button.settings-row:not(:disabled):hover {
 .send-island--amount {
   gap: 4px;
   padding: 18px 18px 15px;
-  background: linear-gradient(
-    160deg,
-    var(--surface) 0%,
-    color-mix(in srgb, var(--brand-soft) 55%, var(--surface)) 100%
-  );
 }
 
 .send-amount {
@@ -4149,13 +4138,13 @@ button.settings-row:not(:disabled):hover {
 
 
 .send-page {
-  padding-bottom: 96px;
+  padding-bottom: 112px;
 }
 
 .send-next {
   position: fixed;
-  right: 20px;
-  bottom: calc(84px + env(safe-area-inset-bottom));
+  right: 32px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
   z-index: 30;
   display: grid;
   place-items: center;
@@ -4187,8 +4176,8 @@ button.settings-row:not(:disabled):hover {
   }
 
   .send-next {
-    right: 36px;
-    bottom: 32px;
+    right: 44px;
+    bottom: 40px;
     width: 64px;
     height: 64px;
   }
@@ -4596,6 +4585,10 @@ button.settings-row:not(:disabled):hover {
   transition: none;
 }
 
+.tx-sheet.is-expanded {
+  border-radius: 0;
+}
+
 .tx-sheet__handle {
   display: grid;
   place-items: center;
@@ -4621,6 +4614,11 @@ button.settings-row:not(:disabled):hover {
   top: 10px;
   right: 12px;
   z-index: 2;
+}
+
+.tx-sheet__close.is-back {
+  right: auto;
+  left: 12px;
 }
 
 .tx-sheet__body {

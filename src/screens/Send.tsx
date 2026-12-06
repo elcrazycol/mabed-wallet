@@ -188,9 +188,7 @@ export function Send() {
       ? recipientError
       : resolved
         ? `@${resolved.name}, ${shortAddress(addressFromBytes(resolved.owner))}`
-        : addressOk
-          ? t("send.addressOk")
-          : null;
+        : null;
 
   const continueToReview = () => {
     if (!asset || !amountBase || !recipientAddress || !canContinue) return;
@@ -233,13 +231,9 @@ export function Send() {
   return (
     <>
       <div className="page page--narrow send-page">
-        <PageHeader title={t("send.title")} />
-
       <div className="send-form">
         <label
-          className={`send-island ${
-            recipientError ? "is-error" : resolved || addressOk ? "is-valid" : ""
-          }`}
+          className={`send-island ${recipientError ? "is-error" : ""}`}
         >
           <span className="send-island__label">{t("send.recipient")}</span>
           <span className="send-island__row">
@@ -261,13 +255,7 @@ export function Send() {
           </span>
           {recipientHint ? (
             <span
-              className={`send-island__meta ${
-                recipientError
-                  ? "is-error"
-                  : resolved || addressOk
-                    ? "is-valid"
-                    : ""
-              }`}
+              className={`send-island__meta ${recipientError ? "is-error" : ""}`}
             >
               {recipientHint}
             </span>

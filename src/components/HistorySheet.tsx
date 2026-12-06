@@ -17,9 +17,9 @@ import { useWallet } from "../state/wallet.tsx";
 import {
   IconArrowDownLeft,
   IconArrowUpRight,
+  IconBack,
   IconCheck,
   IconClose,
-  IconInfo,
   IconRepeat,
   IconRequest,
   IconShare,
@@ -40,7 +40,7 @@ function peekHeight(): number {
 }
 
 function fullHeight(): number {
-  return Math.min(window.innerHeight * 0.92, 880);
+  return window.innerHeight;
 }
 
 export function HistorySheet({
@@ -275,12 +275,19 @@ export function HistorySheet({
         </div>
 
         <button
-          className="icon-btn tx-sheet__close"
+          className={
+            expanded
+              ? "back-arrow tx-sheet__close is-back"
+              : "icon-btn tx-sheet__close"
+          }
           type="button"
-          aria-label={t("common.close")}
-          onClick={onClose}
+          aria-label={expanded ? t("common.back") : t("common.close")}
+          onClick={() => {
+            if (expanded) setSheetHeight(peek);
+            else onClose();
+          }}
         >
-          <IconClose size={18} />
+          {expanded ? <IconBack size={22} /> : <IconClose size={18} />}
         </button>
 
         <div className="tx-sheet__body" ref={bodyRef}>
@@ -303,12 +310,6 @@ export function HistorySheet({
           </div>
 
           <div className="tx-actions">
-            <button className="tx-action" type="button" onClick={toggle}>
-              <span className="tx-action__icon">
-                <IconInfo size={18} />
-              </span>
-              <span>{t("activity.details")}</span>
-            </button>
             {canRepeat ? (
               <button className="tx-action" type="button" onClick={repeat}>
                 <span className="tx-action__icon">
