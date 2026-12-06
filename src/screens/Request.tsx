@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
+import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconCheck, IconShare, IconWarning } from "../components/icons.tsx";
@@ -174,32 +175,24 @@ export function Request() {
               </span>
             </label>
 
-            <label className="send-island">
-              <span className="send-island__label">{t("send.asset")}</span>
-              <select
-                className="send-asset"
-                value={asset?.denom ?? ""}
-                onChange={(event) => {
-                  const next = assets.find((value) => value.denom === event.target.value);
-                  setDenom(event.target.value);
-                  if (next) {
-                    setAmount((current) =>
-                      sanitizeAmountInput(
-                        current.replace(",", "."),
-                        next.decimals,
-                        lang === "ru" ? "," : ".",
-                      ),
-                    );
-                  }
-                }}
-              >
-                {assets.map((value) => (
-                  <option key={value.denom} value={value.denom}>
-                    {value.symbol}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <AssetSelect
+              label={t("send.asset")}
+              value={asset?.denom ?? ""}
+              options={assets}
+              onChange={(nextDenom) => {
+                const next = assets.find((value) => value.denom === nextDenom);
+                setDenom(nextDenom);
+                if (next) {
+                  setAmount((current) =>
+                    sanitizeAmountInput(
+                      current.replace(",", "."),
+                      next.decimals,
+                      lang === "ru" ? "," : ".",
+                    ),
+                  );
+                }
+              }}
+            />
 
             <label className="send-island">
               <span className="send-island__label">
@@ -215,18 +208,28 @@ export function Request() {
               />
             </label>
 
-            <label className="send-island">
+            <div className="send-island">
               <span className="send-island__label">{t("request.ttl")}</span>
-              <select
-                className="send-asset"
-                value={ttl}
-                onChange={(event) => setTtl(Number(event.target.value))}
-              >
-                <option value={3600}>{t("request.ttl1h")}</option>
-                <option value={86400}>{t("request.ttl24h")}</option>
-                <option value={604800}>{t("request.ttl7d")}</option>
-              </select>
-            </label>
+              <div className="choice-row">
+                {(
+                  [
+                    [3600, "request.ttl1h"],
+                    [86400, "request.ttl24h"],
+                    [604800, "request.ttl7d"],
+                  ] as const
+                ).map(([value, key]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`choice ${ttl === value ? "is-active" : ""}`}
+                    aria-pressed={ttl === value}
+                    onClick={() => setTtl(value)}
+                  >
+                    {t(key)}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
           {error ? (

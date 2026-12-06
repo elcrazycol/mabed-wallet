@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconArrowRight, IconCheck } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
@@ -263,26 +264,12 @@ export function Send() {
           ) : null}
         </label>
 
-        <label className="send-island">
-          <span className="send-island__label">{t("send.asset")}</span>
-          <select
-            className="send-asset"
-            value={asset?.denom ?? ""}
-            onChange={(event) => changeAsset(event.target.value)}
-          >
-            {assets.map((value) => (
-              <option key={value.denom} value={value.denom}>
-                {value.symbol}
-              </option>
-            ))}
-          </select>
-          {asset ? (
-            <span className="send-island__meta">
-              {t("send.available")}: {formatBaseUnits(asset.amount, asset.decimals, lang)}{" "}
-              {asset.symbol}
-            </span>
-          ) : null}
-        </label>
+        <AssetSelect
+          label={t("send.asset")}
+          value={asset?.denom ?? ""}
+          options={assets}
+          onChange={changeAsset}
+        />
 
         <label className={`send-island send-island--amount ${amountError ? "is-error" : ""}`}>
           <span className="send-island__label">{t("send.amount")}</span>

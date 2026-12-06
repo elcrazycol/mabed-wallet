@@ -7,11 +7,13 @@ import {
 } from "@mabed/sdk";
 
 import { PageHeader } from "../components/PageHeader.tsx";
+import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconCheck, IconWarning } from "../components/icons.tsx";
-import { Button, EmptyState, Modal, Spinner } from "../components/ui.tsx";
+import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import { useI18n } from "../i18n/index.tsx";
+import { useToast } from "../state/toast.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
 function statusKey(status: IntentStatus) {
@@ -33,10 +35,13 @@ function statusKey(status: IntentStatus) {
   }
 }
 
+type PayAction = "settle" | "refund" | "cancel";
+
 export function Pay() {
   const { t, lang } = useI18n();
   const { intentId } = useParams();
   const navigate = useNavigate();
+  const toast = useToast();
   const {
     address,
     name,
@@ -50,13 +55,12 @@ export function Pay() {
   } = useWallet();
   const [intent, setIntent] = useState<IntentInfo>();
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
-  const [action, setAction] = useState<"settle" | "refund" | "cancel" | null>(null);
-  const [actionBusy, setActionBusy] = useState(false);
+  const [action, setAction] = useState<PayAction | null>(null);
   const [error, setError] = useState<string>();
 
   const load = async () => {
     if (!intentId) return;
+    setAction(null);
     setLoading(true);
     setError(undefined);
     try {
@@ -69,6 +73,7 @@ export function Pay() {
   };
 
   useEffect(() => {
+    setAction(null);
     void load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [intentId]);
@@ -103,35 +108,82 @@ export function Pay() {
         : "closed";
   const canPay =
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
+  const canManage =
+    intent?.status === IntentStatus.INTENT_STATUS_PAID && isOwn
+      ? true
+      : intent?.status === IntentStatus.INTENT_STATUS_OPEN && isOwn;
+
+  const actionView = useMemo(() => {
+    if (!action || !intent) return undefined;
+    const allowed =
+      action === "settle"
+        ? intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn
+        : action === "refund"
+          ? intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn
+          : intent.status === IntentStatus.INTENT_STATUS_OPEN && isOwn;
+    if (!allowed) return undefined;
+    if (action === "settle") {
+      return {
+        title: t("pay.settle"),
+        text: t("pay.confirmSettle"),
+        label: t("pay.slideSettle"),
+        release: t("pay.releaseSettle"),
+        sending: t("pay.settling"),
+        toast: t("pay.settled"),
+        tone: "brand" as const,
+      };
+    }
+    if (action === "refund") {
+      return {
+        title: t("pay.refund"),
+        text: t("pay.confirmRefund"),
+        label: t("pay.slideRefund"),
+        release: t("pay.releaseRefund"),
+        sending: t("pay.refunding"),
+        toast: t("pay.refunded"),
+        tone: "danger" as const,
+      };
+    }
+    if (action === "cancel") {
+      return {
+        title: t("pay.cancel"),
+        text: t("pay.confirmCancel"),
+        label: t("pay.slideCancel"),
+        release: t("pay.releaseCancel"),
+        sending: t("pay.cancelling"),
+        toast: t("pay.cancelled"),
+        tone: "danger" as const,
+      };
+    }
+    return undefined;
+  }, [action, intent, isOwn, t]);
+
+  const payNow = async () => {
+    if (!intentId || !coin) return;
+    setError(undefined);
+    try {
+      await pay({ intentId, amount: coin.amount, denom: coin.denom });
+      toast.show(t("pay.paid"), "success");
+      await load();
+    } catch (cause) {
+      setError(humanizeError(cause, t));
+      throw cause;
+    }
+  };
 
   const runAction = async () => {
-    if (!intentId || !action) return;
-    setActionBusy(true);
+    if (!intentId || !action || !actionView) return;
     setError(undefined);
     try {
       if (action === "settle") await settle(intentId);
       if (action === "refund") await refund(intentId);
       if (action === "cancel") await cancel(intentId);
+      toast.show(actionView.toast, "success");
       setAction(null);
       await load();
     } catch (cause) {
       setError(humanizeError(cause, t));
-    } finally {
-      setActionBusy(false);
-    }
-  };
-
-  const payNow = async () => {
-    if (!intentId || !coin) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      await pay({ intentId, amount: coin.amount, denom: coin.denom });
-      await load();
-    } catch (cause) {
-      setError(humanizeError(cause, t));
-    } finally {
-      setBusy(false);
+      throw cause;
     }
   };
 
@@ -164,38 +216,110 @@ export function Pay() {
   }
 
   return (
-    <div className="page page--narrow">
+    <div className="page page--narrow pay-page">
       <PageHeader title={t("pay.title")} />
 
-      <div className={`pay-card pay-card--${tone}`}>
-        <div className="pay-card__status">
-          <span className="pay-card__status-dot" />
-          {statusLabel}
+      <section className={`send-review pay-review pay-review--${tone}`}>
+        <div className="pay-review__top">
+          <span className={`pay-status pay-status--${tone}`}>
+            <span className="pay-status__dot" />
+            {statusLabel}
+          </span>
+          <span className="pay-review__network">devnet</span>
         </div>
-        <div className="pay-card__amount">{amountLabel}</div>
-        <div className="pay-card__payee">
-          <span>{t("pay.from")}</span>
-          <strong>{payeeLabel}</strong>
-        </div>
-        {intent.memo ? <div className="pay-card__memo">{intent.memo}</div> : null}
 
-        <div className="pay-card__details">
-          <div className="review__row">
+        <div className="send-review__amount">{amountLabel}</div>
+
+        <div className="send-review__recipient">
+          <span className="send-review__avatar">
+            {payeeLabel.replace("@", "").slice(0, 1).toUpperCase()}
+          </span>
+          <span className="send-review__person">
+            <strong>{payeeLabel}</strong>
+            {payeeLabel.startsWith("@") ? (
+              <small className="mono">{shortAddress(payeeAddress)}</small>
+            ) : null}
+          </span>
+        </div>
+
+        <div className="send-review__rows">
+          <div className="send-review__row">
             <span>{t("send.asset")}</span>
             <strong>{symbol}</strong>
           </div>
+          {intent.memo ? (
+            <div className="send-review__row">
+              <span>{t("pay.memo")}</span>
+              <strong>{intent.memo}</strong>
+            </div>
+          ) : null}
           {intent.orderId ? (
-            <div className="review__row">
+            <div className="send-review__row">
               <span>{t("pay.order")}</span>
               <strong className="mono">{intent.orderId}</strong>
             </div>
           ) : null}
-          <div className="review__row">
+          <div className="send-review__row">
             <span>{t("home.network")}</span>
             <strong>devnet</strong>
           </div>
         </div>
+      </section>
 
+      {!action ? (
+        <>
+          {intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn ? (
+            <>
+              <div className="pay-card__note">
+                <IconCheck size={17} />
+                {t("pay.paidText")}
+              </div>
+              <div className="pay-card__actions">
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={() => setAction("settle")}
+                >
+                  {t("pay.settle")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="md"
+                  onClick={() => setAction("refund")}
+                >
+                  {t("pay.refund")}
+                </Button>
+              </div>
+            </>
+          ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && isOwn ? (
+            <>
+              <div className="pay-card__note">{t("pay.self")}</div>
+              <Button
+                variant="ghost"
+                size="md"
+                className="btn--full pay-cancel"
+                onClick={() => setAction("cancel")}
+              >
+                {t("pay.cancel")}
+              </Button>
+            </>
+          ) : intent.status === IntentStatus.INTENT_STATUS_PAID ? (
+            <div className="pay-card__note">
+              <IconCheck size={17} />
+              {t("pay.waiting")}
+            </div>
+          ) : intent.status === IntentStatus.INTENT_STATUS_SETTLED && isOwn ? (
+            <div className="pay-card__note">
+              <IconCheck size={17} />
+              {t("pay.settledNote")}
+            </div>
+          ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && restrictedPayer ? (
+            <div className="pay-card__note">{t("pay.loginFirst")}</div>
+          ) : null}
+        </>
+      ) : null}
+
+      <div className="pay-footer">
         {error ? (
           <div className="banner banner--error">
             <IconWarning size={16} />
@@ -203,104 +327,48 @@ export function Pay() {
           </div>
         ) : null}
 
-        {canPay ? (
-          <Button
-            variant="primary"
-            size="md"
-            className="btn--full"
-            loading={busy}
-            onClick={() => void payNow()}
-          >
-            {busy ? t("pay.paying") : t("pay.pay")}
-          </Button>
-        ) : intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn ? (
-          <>
-            <div className="pay-card__note">
-              <IconCheck size={17} />
-              {t("pay.paidText")}
+        {actionView ? (
+          <div className="pay-action">
+            <div className="pay-action__head">
+              <strong>{actionView.title}</strong>
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => setAction(null)}
+              >
+                {t("common.cancel")}
+              </button>
             </div>
-            <div className="pay-card__actions">
-              <Button variant="primary" size="md" onClick={() => setAction("settle")}>
-                {t("pay.settle")}
-              </Button>
-              <Button variant="ghost" size="md" onClick={() => setAction("refund")}>
-                {t("pay.refund")}
-              </Button>
-            </div>
-          </>
-        ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && isOwn ? (
-          <>
-            <div className="pay-card__note">{t("pay.self")}</div>
-            <Button variant="ghost" size="md" className="btn--full" onClick={() => setAction("cancel")}>
-              {t("pay.cancel")}
-            </Button>
-          </>
-        ) : intent.status === IntentStatus.INTENT_STATUS_PAID ? (
-          <div className="pay-card__note">
-            <IconCheck size={17} />
-            {t("pay.waiting")}
+            <p className="pay-action__text">{actionView.text}</p>
           </div>
-        ) : intent.status === IntentStatus.INTENT_STATUS_SETTLED && isOwn ? (
-          <div className="pay-card__note">
-            <IconCheck size={17} />
-            {t("pay.settledNote")}
-          </div>
-        ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && restrictedPayer ? (
-          <div className="pay-card__note">{t("pay.loginFirst")}</div>
         ) : null}
 
-        <Button variant="ghost" size="sm" className="btn--full" onClick={() => navigate("/")}>
-          {t("common.done")}
-        </Button>
+        {canPay ? (
+          <SlideToConfirm
+            label={t("pay.slide")}
+            releaseLabel={t("pay.release")}
+            sendingLabel={t("pay.paying")}
+            onConfirm={payNow}
+          />
+        ) : actionView ? (
+          <SlideToConfirm
+            label={actionView.label}
+            releaseLabel={actionView.release}
+            sendingLabel={actionView.sending}
+            tone={actionView.tone}
+            onConfirm={runAction}
+          />
+        ) : canManage ? null : (
+          <Button
+            variant="ghost"
+            size="md"
+            className="btn--full"
+            onClick={() => navigate("/")}
+          >
+            {t("common.done")}
+          </Button>
+        )}
       </div>
-
-      <Modal
-        open={action !== null}
-        onClose={() => setAction(null)}
-        title={
-          action === "settle"
-            ? t("pay.settle")
-            : action === "refund"
-              ? t("pay.refund")
-              : t("pay.cancel")
-        }
-        subtitle={
-          action === "settle"
-            ? t("pay.confirmSettle")
-            : action === "refund"
-              ? t("pay.confirmRefund")
-              : t("pay.confirmCancel")
-        }
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setAction(null)} disabled={actionBusy}>
-              {t("common.cancel")}
-            </Button>
-            <Button
-              variant={action === "refund" || action === "cancel" ? "danger" : "primary"}
-              loading={actionBusy}
-              onClick={() => void runAction()}
-            >
-              {action === "settle"
-                ? t("pay.settle")
-                : action === "refund"
-                  ? t("pay.refund")
-                  : t("pay.cancel")}
-            </Button>
-          </>
-        }
-      >
-        <div className="review">
-          <div className="review__row">
-            <span>{t("pay.amount")}</span>
-            <strong>{amountLabel}</strong>
-          </div>
-          <div className="review__row">
-            <span>{t("pay.memo")}</span>
-            <strong>{intent.memo || "—"}</strong>
-          </div>
-        </div>
-      </Modal>
     </div>
   );
 }

@@ -12,12 +12,14 @@ export function SlideToConfirm({
   label,
   releaseLabel,
   sendingLabel,
+  tone = "brand",
   disabled = false,
   onConfirm,
 }: {
   label: string;
   releaseLabel: string;
   sendingLabel: string;
+  tone?: "brand" | "danger";
   disabled?: boolean;
   onConfirm(): Promise<void>;
 }) {
@@ -130,9 +132,9 @@ export function SlideToConfirm({
   return (
     <div
       ref={trackRef}
-      className={`slide ${dragging ? "is-dragging" : ""} ${
-        ready ? "is-ready" : ""
-      } ${busy ? "is-busy" : ""}`}
+      className={`slide slide--${tone} ${
+        dragging ? "is-dragging" : ""
+      } ${ready ? "is-ready" : ""} ${busy ? "is-busy" : ""}`}
       role="slider"
       tabIndex={disabled ? -1 : 0}
       aria-label={label}
