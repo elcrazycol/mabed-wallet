@@ -90,8 +90,8 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
 - History: indexer-backed transfers and intents, grouped by day, no fee noise.
 - Recovery: passphrase-encrypted recovery file, local check of a file and its
   password, and an advanced 24-word phrase export behind biometrics.
-- Guardians: 2–5 guardian addresses, a signature threshold and a timelock,
-  stored on-chain. Recovery approval links come next.
+- Trusted people (guardians in protocol terms): 2–5 addresses, a signature
+  threshold and a timelock, stored on-chain. Recovery approval links come next.
 - Settings: profile, network, RU/EN, light/dark/system, recovery, reset.
 - PWA manifest and service worker; desktop sidebar and mobile bottom navigation.
 

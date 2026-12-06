@@ -277,12 +277,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!queries || !currentAddress) return;
     setLoading(true);
     try {
-      const [nextAssets, nextName] = await Promise.all([
+      const [nextAssets, nextName, nextGuardians] = await Promise.all([
         loadAssets(queries, currentAddress),
         loadName(queries, currentAddress),
+        loadGuardianPolicy(queries, currentAddress),
       ]);
       setAssets(nextAssets);
       setName(nextName);
+      setGuardians(nextGuardians);
       const indexer = indexerRef.current ?? makeIndexer();
       indexerRef.current = indexer;
       const nextHistory = await loadHistory(indexer, currentAddress);
@@ -340,12 +342,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const loadDataWith = useCallback(
     async (queries: MabedQueries, currentAddress: string) => {
-      const [nextAssets, nextName] = await Promise.all([
+      const [nextAssets, nextName, nextGuardians] = await Promise.all([
         loadAssets(queries, currentAddress),
         loadName(queries, currentAddress),
+        loadGuardianPolicy(queries, currentAddress),
       ]);
       setAssets(nextAssets);
       setName(nextName);
+      setGuardians(nextGuardians);
       const indexer = indexerRef.current ?? makeIndexer();
       indexerRef.current = indexer;
       const nextHistory = await loadHistory(indexer, currentAddress);
