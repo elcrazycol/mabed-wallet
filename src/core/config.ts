@@ -29,4 +29,5 @@ export const STORAGE_KEYS = {
   primaryDenom: "mabed.wallet.primary-denom",
   recoveryDismissed: "mabed.wallet.recovery-dismissed",
   recoveryReady: "mabed.wallet.recovery-ready",
+  phraseSeenPrefix: "mabed.wallet.phrase-seen.",
 } as const;

@@ -104,11 +104,6 @@ export function Settings() {
             }
             onClick={() => navigate("/settings/guardians")}
           />
-          <Row
-            label={t("settings.phrase")}
-            value={t("settings.phraseValue")}
-            onClick={() => navigate("/settings/phrase")}
-          />
         </div>
       </section>
 

@@ -90,6 +90,7 @@ interface WalletValue {
   guardians?: GuardianPolicyView;
   biometricOk: boolean;
   recoveryReady: boolean;
+  phrasePending: boolean;
   error?: string;
   loading: boolean;
   createWallet(
@@ -132,7 +133,8 @@ interface WalletValue {
   loadGuardians(): Promise<GuardianPolicyView | undefined>;
   lookupGuardian(input: string): Promise<GuardianView>;
   saveGuardians(policy: GuardianPolicyView): Promise<void>;
-  revealPhrase(): Promise<string>;
+  readPendingPhrase(): string;
+  acknowledgePhrase(): void;
   dismissError(): void;
 }
 
@@ -145,6 +147,10 @@ function readStorage(key: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function phraseSeenKey(address: string): string {
+  return `${STORAGE_KEYS.phraseSeenPrefix}${address}`;
 }
 
 function writeStorage(key: string, value: string): void {
@@ -169,6 +175,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [recoveryReady, setRecoveryReady] = useState(
     () => readStorage(STORAGE_KEYS.recoveryReady) === "1",
   );
+  const [phrasePending, setPhrasePending] = useState(false);
   const [error, setError] = useState<string>();
   const [loading, setLoading] = useState(false);
   const [primaryDenom, setPrimaryDenomState] = useState(
@@ -371,6 +378,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       mnemonicRef.current = mnemonic;
       setAddress(connection.ctx.address);
       if (record) setVault(record);
+      const seen = readStorage(phraseSeenKey(connection.ctx.address));
+      if (seen === "0") {
+        setPhrasePending(true);
+      } else {
+        if (seen === undefined) {
+          writeStorage(phraseSeenKey(connection.ctx.address), "1");
+        }
+        setPhrasePending(false);
+      }
       const exists = await accountExists(connection.queries, connection.ctx.address);
       if (!exists) {
         setPhase("needs_account");
@@ -530,6 +546,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       );
       setVault(record);
       setName(claimed);
+      writeStorage(phraseSeenKey(connection.ctx.address), "0");
+      setPhrasePending(true);
       setPhase("unlocked");
       await loadDataWith(connection.queries, connection.ctx.address);
     },
@@ -670,16 +688,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const revealPhrase = useCallback(async () => {
+  const readPendingPhrase = useCallback(() => {
+    if (!phrasePending) throw new Error("phrase is not available");
     const mnemonic = mnemonicRef.current;
     if (!mnemonic) throw new Error("wallet is locked");
-    if (vault?.credentialId) {
-      await assertBiometric(vault.credentialId);
-    } else if (!config.insecureUnlock) {
-      throw new Error("passkey is not configured");
-    }
     return mnemonic;
-  }, [vault]);
+  }, [phrasePending]);
+
+  const acknowledgePhrase = useCallback(() => {
+    if (address) writeStorage(phraseSeenKey(address), "1");
+    setPhrasePending(false);
+  }, [address]);
 
   const makeRecovery = useCallback(
     async (passphrase: string) => {
@@ -738,6 +757,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setNamesByAddress({});
     setGuardians(undefined);
     namesCacheRef.current = {};
+    setPhrasePending(false);
     setPhase("empty");
     setRecoveryReady(false);
     try {
@@ -788,6 +808,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       guardians,
       biometricOk,
       recoveryReady,
+      phrasePending,
       error,
       loading,
       createWallet,
@@ -813,7 +834,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       loadGuardians,
       lookupGuardian: lookupGuardianForWallet,
       saveGuardians,
-      revealPhrase,
+      readPendingPhrase,
+      acknowledgePhrase,
       dismissError,
     }),
     [
@@ -829,6 +851,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       guardians,
       biometricOk,
       recoveryReady,
+      phrasePending,
       error,
       loading,
       createWallet,
@@ -854,7 +877,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       loadGuardians,
       lookupGuardianForWallet,
       saveGuardians,
-      revealPhrase,
+      readPendingPhrase,
+      acknowledgePhrase,
       dismissError,
     ],
   );

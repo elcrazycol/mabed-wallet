@@ -10,7 +10,7 @@ consensus, accounts, assets and names; the wallet owns the consumer experience.
 It consumes `@mabed/sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
-  guardian policy, recovery-file checks and an advanced 24-word phrase export
+  guardian policy, recovery-file checks and the one-time 24-word phrase reveal
   are in; approval links for guardian recovery are next.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
@@ -89,7 +89,7 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
 - People: on-chain `@name` search, local contacts, recent counterparties.
 - History: indexer-backed transfers and intents, grouped by day, no fee noise.
 - Recovery: passphrase-encrypted recovery file, local check of a file and its
-  password, and an advanced 24-word phrase export behind biometrics.
+  password, and a guided one-time 24-word reveal during account creation.
 - Trusted people (guardians in protocol terms): 2–5 addresses, a signature
   threshold and a timelock, stored on-chain. Recovery approval links come next.
 - Settings: profile, network, RU/EN, light/dark/system, recovery, reset.
@@ -147,10 +147,11 @@ Real passkeys that sign transactions directly require the P-256 verifier from
 Phase 6. This wallet is structured so the signing layer can be swapped without
 rewriting the screens.
 
-The 24-word phrase is the key itself. It is an advanced fallback, not the
-default recovery path: the app hides it behind biometrics, never stores a copy
-of the screen, and warns that a rotated on-chain key can make an old phrase
-stale. The default path stays the encrypted file plus on-chain guardians.
+The 24-word phrase is the key itself. It is shown once, right after the account
+is created, behind two explicit warnings, and only after the user confirms the
+words are written down. The app never shows it again and has no "show phrase"
+screen. The default recovery path stays the encrypted file plus on-chain
+guardians; an old phrase can go stale if the key was rotated.
 
 ## Design notes
 

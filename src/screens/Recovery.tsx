@@ -92,6 +92,7 @@ export function Recovery() {
   return (
     <div className="page page--narrow">
       <PageHeader title={t("recovery.title")} />
+      <p className="hint">{t("recovery.phraseOnce")}</p>
 
       {done ? (
         <div className="created-card">

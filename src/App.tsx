@@ -9,7 +9,7 @@ import { Home } from "./screens/Home.tsx";
 import { Import } from "./screens/Import.tsx";
 import { NeedsAccount } from "./screens/NeedsAccount.tsx";
 import { Pay } from "./screens/Pay.tsx";
-import { Phrase } from "./screens/Phrase.tsx";
+import { PhraseSetup } from "./screens/PhraseSetup.tsx";
 import { People } from "./screens/People.tsx";
 import { Receive } from "./screens/Receive.tsx";
 import { Recovery } from "./screens/Recovery.tsx";
@@ -21,7 +21,7 @@ import { Welcome } from "./screens/Welcome.tsx";
 import { useWallet } from "./state/wallet.tsx";
 
 export default function App() {
-  const { phase } = useWallet();
+  const { phase, phrasePending } = useWallet();
 
   return (
     <HashRouter>
@@ -35,7 +35,8 @@ export default function App() {
       ) : null}
       {phase === "locked" ? <Unlock /> : null}
       {phase === "needs_account" ? <NeedsAccount /> : null}
-      {phase === "unlocked" ? (
+      {phase === "unlocked" && phrasePending ? <PhraseSetup /> : null}
+      {phase === "unlocked" && !phrasePending ? (
         <Routes>
           <Route element={<Layout />}>
             <Route index element={<Home />} />
@@ -48,7 +49,6 @@ export default function App() {
             <Route path="settings" element={<Settings />} />
             <Route path="settings/recovery" element={<Recovery />} />
           <Route path="settings/guardians" element={<Guardians />} />
-          <Route path="settings/phrase" element={<Phrase />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

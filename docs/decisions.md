@@ -6,7 +6,7 @@ wallet, not consensus changes.
 | Decision | Choice | Why |
 |---|---|---|
 | Signing in v0.1 | local secp256k1 key + platform biometric unlock | Ship the wallet without a consensus change; P-256 passkeys are Phase 6 |
-| Recovery | encrypted recovery file + on-chain guardians; 24-word phrase as an advanced export | A file and a password are understandable; guardians survive a lost device; the phrase stays a power-user fallback |
+| Recovery | encrypted recovery file + on-chain guardians; 24-word phrase shown once at creation | A file and a password are understandable; guardians survive a lost device; the phrase is a last-resort backup captured once |
 | Names | on-chain `x/names` | Trustless resolution without an indexer; stable address makes the name follow key rotation |
 | Name policy | first come, one per account, Latin, no transfer/auction | Small and safe for a testnet; fees prevent free squatting in production |
 | Value display | token amounts only | No price oracle and no fake dollar total |

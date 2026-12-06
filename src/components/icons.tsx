@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 import {
   AlertTriangle,
+  Archive,
   ArrowDown,
   ArrowDownLeft,
   ArrowUp,
@@ -10,11 +11,15 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  Cloud,
   Copy,
   Ellipsis,
   FileKey,
   Fingerprint,
+  Images,
   Lock,
+  MessageCircle,
+  NotebookPen,
   Plus,
   QrCode,
   RotateCw,
@@ -65,3 +70,8 @@ export const IconSpark = icon(Sparkles, 18);
 export const IconFingerprint = icon(Fingerprint, 20);
 export const IconFileKey = icon(FileKey, 18);
 export const IconTrash = icon(Trash2, 18);
+export const IconNotebook = icon(NotebookPen, 17);
+export const IconImages = icon(Images, 17);
+export const IconMessage = icon(MessageCircle, 17);
+export const IconCloud = icon(Cloud, 17);
+export const IconArchive = icon(Archive, 17);
