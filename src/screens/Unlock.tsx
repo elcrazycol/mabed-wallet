@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import { Button } from "../components/ui.tsx";
-import { IconLock, IconWarning } from "../components/icons.tsx";
 import { config } from "../core/config.ts";
 import { humanizeError } from "../core/errors.ts";
 import { shortAddress } from "../core/format.ts";
@@ -31,61 +30,69 @@ export function Unlock() {
 
   if (mode === "import") {
     return (
-      <div className="gate">
-        <div className="gate__inner">
-          <Import embedded onBack={() => setMode("unlock")} />
+      <div className="unlock-screen">
+        <div className="unlock-screen__inner">
+          <div className="unlock-card unlock-card--wide">
+            <Import embedded onBack={() => setMode("unlock")} />
+          </div>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="gate">
-      <div className="gate__inner unlock">
-        <div className="unlock__mark">
-          <IconLock size={26} />
+    <div className="unlock-screen">
+      <div className="unlock-screen__inner">
+        <div className="unlock-logo">
+          <img src="/mbd-logo.png" alt="" />
         </div>
-        <h1 className="gate__title">{t("unlock.title")}</h1>
-        <p className="gate__subtitle">{t("unlock.subtitle")}</p>
+        <h1 className="unlock-account">
+          {vault?.displayName || "Mabed Wallet"}
+        </h1>
+        <p className="unlock-address">
+          {vault?.address ? shortAddress(vault.address) : ""}
+        </p>
 
-        <div className="unlock__account">
-          <span className="unlock__name">
-            {vault?.displayName || t("app.name")}
-          </span>
-          <span className="unlock__address">
-            {vault?.address ? shortAddress(vault.address) : ""}
-          </span>
-        </div>
-
-        {!biometricOk ? (
-          <div className="banner banner--muted">
-            <IconWarning size={17} />
-            <span>{t("biometric.unavailableText")}</span>
+        <div className="unlock-card">
+          <div className="unlock-card__head">
+            <h2 className="unlock-card__title">{t("unlock.title")}</h2>
+            <p className="unlock-card__hint">
+              {biometricOk ? t("unlock.hint") : t("biometric.unavailableShort")}
+            </p>
           </div>
-        ) : null}
 
-        {error ? <div className="banner banner--error">{error}</div> : null}
+          {error ? <div className="banner banner--error">{error}</div> : null}
 
-        <Button
-          variant="primary"
-          size="md"
-          className="btn--full"
-          loading={busy}
-          onClick={() => void doUnlock(false)}
-        >
-          {t("unlock.button")}
-        </Button>
+          <Button
+            variant="primary"
+            size="md"
+            className="btn--full"
+            loading={busy}
+            onClick={() => void doUnlock(false)}
+          >
+            {t("unlock.button")}
+          </Button>
 
-        {config.insecureUnlock ? (
-          <button className="text-link" onClick={() => void doUnlock(true)}>
-            {t("unlock.dev")}
-          </button>
-        ) : null}
+          {config.insecureUnlock ? (
+            <button className="text-link unlock-dev" onClick={() => void doUnlock(true)}>
+              {t("unlock.dev")}
+            </button>
+          ) : null}
 
-        <div className="unlock__links">
-          <button className="text-link" onClick={() => setMode("import")}>
-            {t("unlock.recover")}
-          </button>
+          <div className="unlock-card__links">
+            <button className="text-link" onClick={() => setMode("import")}>
+              {t("unlock.recover")}
+            </button>
+            {!confirmReset ? (
+              <button
+                className="text-link text-link--muted"
+                onClick={() => setConfirmReset(true)}
+              >
+                {t("unlock.reset")}
+              </button>
+            ) : null}
+          </div>
+
           {confirmReset ? (
             <div className="confirm-inline">
               <span>{t("unlock.resetConfirm")}</span>
@@ -98,14 +105,7 @@ export function Unlock() {
                 </button>
               </div>
             </div>
-          ) : (
-            <button
-              className="text-link text-link--muted"
-              onClick={() => setConfirmReset(true)}
-            >
-              {t("unlock.reset")}
-            </button>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

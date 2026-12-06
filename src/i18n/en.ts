@@ -62,6 +62,8 @@ export const en = {
   "unlock.eyebrow": "Welcome back",
   "unlock.title": "Unlock your wallet",
   "unlock.subtitle": "Confirm with your face or fingerprint. The key is decrypted only on this device.",
+  "unlock.hint": "Confirm with your face or fingerprint.",
+  "biometric.unavailableShort": "Biometrics are unavailable on this device.",
   "unlock.button": "Unlock",
   "unlock.dev": "Unlock without biometrics (dev)",
   "unlock.recover": "Restore from a file",

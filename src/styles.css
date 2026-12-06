@@ -2965,3 +2965,164 @@ button.settings-row:not(:disabled):hover {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ------------------------------------------------------------------------- */
+/* Unlock                                                                    */
+/* ------------------------------------------------------------------------- */
+
+.unlock-screen {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 30px 18px;
+  background: linear-gradient(160deg, #06122b 0%, #0b3fb0 54%, #1668ff 100%);
+  color: #ffffff;
+}
+
+.unlock-screen::before {
+  content: "";
+  position: absolute;
+  top: -35%;
+  left: 50%;
+  width: 120%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(100, 200, 255, 0.3) 0%,
+    rgba(100, 200, 255, 0) 66%
+  );
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.unlock-screen__inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.unlock-logo {
+  width: 88px;
+  height: 88px;
+  padding: 6px;
+  border-radius: 26px;
+  background: #ffffff;
+  box-shadow: 0 18px 50px -22px rgba(0, 0, 0, 0.6);
+}
+
+.unlock-logo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 21px;
+  object-fit: cover;
+}
+
+.unlock-account {
+  margin-top: 14px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  text-align: center;
+}
+
+.unlock-address {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.unlock-card {
+  width: 100%;
+  margin-top: 20px;
+  padding: 22px;
+  border-radius: 28px;
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.55);
+}
+
+.unlock-card--wide {
+  max-height: 90vh;
+  overflow: auto;
+}
+
+.unlock-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.unlock-card__title {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+}
+
+.unlock-card__hint {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.unlock-card .btn--primary {
+  margin-top: 16px;
+}
+
+.unlock-dev {
+  display: block;
+  margin: 12px auto 0;
+  font-size: 12px;
+  text-align: center;
+}
+
+.unlock-card__links {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.unlock-card .confirm-inline {
+  margin-top: 12px;
+}
+
+@media (max-width: 480px) {
+  .unlock-screen {
+    padding: 24px 14px;
+  }
+
+  .unlock-logo {
+    width: 78px;
+    height: 78px;
+    border-radius: 23px;
+  }
+
+  .unlock-logo img {
+    border-radius: 18px;
+  }
+
+  .unlock-account {
+    font-size: 23px;
+  }
+
+  .unlock-card {
+    padding: 18px;
+    border-radius: 24px;
+  }
+
+  .unlock-card__title {
+    font-size: 20px;
+  }
+}
