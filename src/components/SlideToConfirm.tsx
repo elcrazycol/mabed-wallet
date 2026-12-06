@@ -146,10 +146,24 @@ export function SlideToConfirm({
     >
       <span
         className="slide__fill"
-        style={{ width: `${Math.min(100, ((offset + 54) / Math.max(1, max + 54)) * 100)}%` }}
+        style={{ width: offset === 0 ? 0 : offset + 4 }}
       />
-      <span className="slide__label">
-        {busy ? sendingLabel : ready ? releaseLabel : label}
+      <span
+        className={`slide__label ${!dragging && !ready && !busy ? "is-visible" : ""}`}
+      >
+        {label}
+      </span>
+      <span
+        className={`slide__label slide__label--release ${
+          ready && !busy ? "is-visible" : ""
+        }`}
+      >
+        {releaseLabel}
+      </span>
+      <span
+        className={`slide__label slide__label--busy ${busy ? "is-visible" : ""}`}
+      >
+        {sendingLabel}
       </span>
       <div
         className="slide__knob"
