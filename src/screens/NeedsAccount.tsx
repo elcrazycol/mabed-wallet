@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 import { Button } from "../components/ui.tsx";
-import { IconWarning } from "../components/icons.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -26,28 +25,39 @@ export function NeedsAccount() {
   };
 
   return (
-    <div className="gate">
-      <div className="gate__inner unlock">
-        <div className="unlock__mark">
-          <IconWarning size={24} />
+    <div className="unlock-screen">
+      <div className="unlock-screen__inner">
+        <div className="unlock-logo">
+          <img src="/mbd-logo.png" alt="" />
         </div>
-        <h1 className="gate__title">{t("errors.accountMissing")}</h1>
-        <p className="gate__subtitle">
-          {address ? shortAddress(address) : ""}
-        </p>
-        {error ? <div className="banner banner--error">{error}</div> : null}
-        <Button
-          variant="primary"
-          size="md"
-          className="btn--full"
-          loading={busy}
-          onClick={run}
-        >
-          {t("create.account")}
-        </Button>
-        <button className="text-link text-link--muted" onClick={() => void reset()}>
-          {t("settings.reset")}
-        </button>
+        <h1 className="unlock-account">
+          {address ? shortAddress(address) : "Mabed Wallet"}
+        </h1>
+        <p className="unlock-address">{t("create.account")}</p>
+
+        <div className="unlock-card">
+          <div className="unlock-card__head">
+            <h2 className="unlock-card__title">{t("errors.accountMissing")}</h2>
+          </div>
+
+          {error ? <div className="banner banner--error">{error}</div> : null}
+
+          <Button
+            variant="primary"
+            size="md"
+            className="btn--full"
+            loading={busy}
+            onClick={run}
+          >
+            {t("create.account")}
+          </Button>
+
+          <div className="unlock-card__links unlock-card__links--single">
+            <button className="text-link text-link--muted" onClick={() => void reset()}>
+              {t("settings.reset")}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );
