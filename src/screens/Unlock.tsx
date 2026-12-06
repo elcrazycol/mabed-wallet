@@ -1,6 +1,12 @@
 import { useState } from "react";
 
-import { Button } from "../components/ui.tsx";
+import {
+  IconChevron,
+  IconFileKey,
+  IconFingerprint,
+  IconTrash,
+} from "../components/icons.tsx";
+import { Button, Modal, Spinner } from "../components/ui.tsx";
 import { config } from "../core/config.ts";
 import { humanizeError } from "../core/errors.ts";
 import { shortAddress } from "../core/format.ts";
@@ -14,6 +20,7 @@ export function Unlock() {
   const [mode, setMode] = useState<"unlock" | "import">("unlock");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
 
   const doUnlock = async (insecure = false) => {
@@ -28,86 +35,126 @@ export function Unlock() {
     }
   };
 
+  const closeMenu = () => {
+    setMenuOpen(false);
+    window.setTimeout(() => setConfirmReset(false), 220);
+  };
+
+  const openImport = () => {
+    closeMenu();
+    setMode("import");
+  };
+
   if (mode === "import") {
     return (
-      <div className="unlock-screen">
-        <div className="unlock-screen__inner">
-          <div className="unlock-card unlock-card--wide">
-            <Import embedded onBack={() => setMode("unlock")} />
-          </div>
+      <div className="gate">
+        <div className="gate__inner">
+          <Import embedded onBack={() => setMode("unlock")} />
         </div>
       </div>
     );
   }
 
+  const primaryInsecure = !biometricOk && config.insecureUnlock;
+
   return (
     <div className="unlock-screen">
-      <div className="unlock-screen__inner">
-        <div className="unlock-logo">
-          <img src="/mbd-logo.png" alt="" />
+      <div className="unlock-top">
+        <img className="unlock-top__mark" src="/mbd-logo.png" alt="" />
+        <span className="unlock-top__name">mabed wallet</span>
+      </div>
+
+      <img className="unlock-watermark" src="/mbd-glyph.svg" alt="" aria-hidden />
+
+      <div className="unlock-content">
+        <div className="unlock-identity">
+          <p className="unlock-eyebrow">{t("unlock.eyebrow")}</p>
+          <h1 className="unlock-name">{vault?.displayName || "Mabed Wallet"}</h1>
+          {vault?.address ? (
+            <span className="unlock-chip">{shortAddress(vault.address)}</span>
+          ) : null}
         </div>
-        <h1 className="unlock-account">
-          {vault?.displayName || "Mabed Wallet"}
-        </h1>
-        <p className="unlock-address">
-          {vault?.address ? shortAddress(vault.address) : ""}
-        </p>
 
-        <div className="unlock-card">
-          <div className="unlock-card__head">
-            <h2 className="unlock-card__title">{t("unlock.title")}</h2>
-            <p className="unlock-card__hint">
-              {biometricOk ? t("unlock.hint") : t("biometric.unavailableShort")}
-            </p>
-          </div>
-
+        <div className="unlock-actions">
           {error ? <div className="banner banner--error">{error}</div> : null}
 
-          <Button
-            variant="primary"
-            size="md"
-            className="btn--full"
-            loading={busy}
-            onClick={() => void doUnlock(false)}
+          <button
+            className="unlock-cta"
+            onClick={() => void doUnlock(primaryInsecure)}
+            disabled={busy}
           >
-            {t("unlock.button")}
-          </Button>
+            {busy ? <Spinner size={18} /> : <IconFingerprint size={21} />}
+            <span>{t("unlock.button")}</span>
+          </button>
 
-          {config.insecureUnlock ? (
-            <button className="text-link unlock-dev" onClick={() => void doUnlock(true)}>
-              {t("unlock.dev")}
-            </button>
-          ) : null}
+          <p className="unlock-hint">
+            {biometricOk
+              ? t("unlock.hint")
+              : t("biometric.unavailableShort")}
+          </p>
 
-          <div className="unlock-card__links">
-            <button className="text-link" onClick={() => setMode("import")}>
-              {t("unlock.recover")}
-            </button>
-            {!confirmReset ? (
-              <button
-                className="text-link text-link--muted"
-                onClick={() => setConfirmReset(true)}
-              >
+          <button className="unlock-more" onClick={() => setMenuOpen(true)}>
+            {t("unlock.more")}
+          </button>
+        </div>
+      </div>
+
+      <Modal
+        open={menuOpen}
+        onClose={closeMenu}
+        title={confirmReset ? t("unlock.reset") : t("unlock.more")}
+      >
+        {confirmReset ? (
+          <div className="unlock-confirm">
+            <p className="unlock-confirm__text">{t("unlock.resetConfirm")}</p>
+            <div className="unlock-confirm__actions">
+              <Button variant="secondary" onClick={() => setConfirmReset(false)}>
+                {t("common.cancel")}
+              </Button>
+              <Button variant="danger" onClick={() => void reset()}>
                 {t("unlock.reset")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="unlock-menu">
+            <button className="unlock-menu__item" onClick={openImport}>
+              <span className="unlock-menu__icon">
+                <IconFileKey size={19} />
+              </span>
+              <span className="unlock-menu__label">{t("unlock.recover")}</span>
+              <IconChevron />
+            </button>
+
+            <button
+              className="unlock-menu__item unlock-menu__item--danger"
+              onClick={() => setConfirmReset(true)}
+            >
+              <span className="unlock-menu__icon">
+                <IconTrash size={19} />
+              </span>
+              <span className="unlock-menu__label">{t("unlock.reset")}</span>
+              <IconChevron />
+            </button>
+
+            {config.insecureUnlock ? (
+              <button
+                className="unlock-menu__item"
+                onClick={() => {
+                  closeMenu();
+                  void doUnlock(true);
+                }}
+              >
+                <span className="unlock-menu__icon">
+                  <IconFingerprint size={19} />
+                </span>
+                <span className="unlock-menu__label">{t("unlock.dev")}</span>
+                <span className="unlock-menu__tag">dev</span>
               </button>
             ) : null}
           </div>
-
-          {confirmReset ? (
-            <div className="confirm-inline">
-              <span>{t("unlock.resetConfirm")}</span>
-              <div className="confirm-inline__actions">
-                <button className="text-link" onClick={() => setConfirmReset(false)}>
-                  {t("common.cancel")}
-                </button>
-                <button className="text-link text-link--danger" onClick={() => void reset()}>
-                  {t("unlock.reset")}
-                </button>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
+        )}
+      </Modal>
     </div>
   );
 }

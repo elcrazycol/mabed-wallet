@@ -12,6 +12,8 @@ import {
   Clock,
   Copy,
   Ellipsis,
+  FileKey,
+  Fingerprint,
   Lock,
   Plus,
   QrCode,
@@ -20,6 +22,7 @@ import {
   Settings,
   Share,
   Sparkles,
+  Trash2,
   Users,
   Wallet,
   X,
@@ -59,3 +62,6 @@ export const IconArrowUpRight = icon(ArrowUpRight, 17);
 export const IconArrowDownLeft = icon(ArrowDownLeft, 17);
 export const IconRefresh = icon(RotateCw, 18);
 export const IconSpark = icon(Sparkles, 18);
+export const IconFingerprint = icon(Fingerprint, 20);
+export const IconFileKey = icon(FileKey, 18);
+export const IconTrash = icon(Trash2, 18);

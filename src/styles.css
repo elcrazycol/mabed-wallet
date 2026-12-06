@@ -1499,6 +1499,7 @@ select.input {
 
 .modal__panel {
   width: 100%;
+  color: var(--ink);
   max-width: 510px;
   max-height: min(88vh, 780px);
   overflow: auto;
@@ -2970,160 +2971,334 @@ button.settings-row:not(:disabled):hover {
 .unlock-screen {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-direction: column;
   overflow: hidden;
-  padding: 30px 18px;
-  background: linear-gradient(160deg, #06122b 0%, #0b3fb0 54%, #1668ff 100%);
+  padding: calc(18px + env(safe-area-inset-top)) 20px
+    calc(22px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(
+      120% 72% at 12% -6%,
+      rgba(150, 224, 255, 0.62) 0%,
+      rgba(150, 224, 255, 0) 58%
+    ),
+    linear-gradient(180deg, #4aa8ff 0%, #2e8cff 34%, #1668ff 70%, #0b4fd8 100%);
   color: #ffffff;
 }
 
-.unlock-screen::before {
+.unlock-screen::after {
   content: "";
   position: absolute;
-  top: -35%;
-  left: 50%;
-  width: 120%;
+  right: -30%;
+  bottom: 18%;
+  width: 90%;
   aspect-ratio: 1;
   border-radius: 50%;
   background: radial-gradient(
     circle,
-    rgba(100, 200, 255, 0.3) 0%,
-    rgba(100, 200, 255, 0) 66%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0) 64%
   );
-  transform: translateX(-50%);
   pointer-events: none;
 }
 
-.unlock-screen__inner {
+.unlock-top {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.unlock-top__mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  box-shadow: 0 12px 26px -14px rgba(4, 28, 92, 0.7);
+}
+
+.unlock-top__name {
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.unlock-top__net {
+  margin-left: auto;
+  padding: 4px 9px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.unlock-watermark {
+  position: absolute;
+  top: 42%;
+  left: 50%;
+  width: min(66vw, 320px);
+  transform: translate(-50%, -50%);
+  opacity: 0.1;
+  pointer-events: none;
+  user-select: none;
+}
+
+.unlock-content {
+  position: relative;
+  z-index: 1;
+  flex: 1;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
+  gap: 32px;
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+  padding-bottom: 4px;
+}
+
+.unlock-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.unlock-eyebrow {
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.unlock-name {
+  font-size: clamp(34px, 10vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.02;
+}
+
+.unlock-note {
+  margin-top: 3px;
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.unlock-chip {
+  display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.unlock-logo {
-  width: 96px;
-  height: 96px;
-  padding: 0;
-  border-radius: 30px;
-  background: transparent;
-  box-shadow: 0 22px 60px -20px rgba(3, 20, 60, 0.8);
-}
-
-.unlock-logo img {
-  width: 100%;
-  height: 100%;
-  border-radius: 30px;
-  object-fit: cover;
-}
-
-.unlock-account {
-  margin-top: 14px;
-  font-size: 26px;
-  font-weight: 700;
-  letter-spacing: -0.04em;
-  text-align: center;
-}
-
-.unlock-address {
-  color: rgba(255, 255, 255, 0.6);
-  font-size: 12px;
+  margin-top: 3px;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 11.5px;
   font-variant-numeric: tabular-nums;
 }
 
-.unlock-card {
-  width: 100%;
-  margin-top: 20px;
-  padding: 22px;
-  border-radius: 28px;
-  background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 28px 70px -30px rgba(0, 0, 0, 0.55);
-}
-
-.unlock-card--wide {
-  max-height: 90vh;
-  overflow: auto;
-}
-
-.unlock-card__head {
+.unlock-actions {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 9px;
 }
 
-.unlock-card__title {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: -0.035em;
+.unlock-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  height: 58px;
+  border: 0;
+  border-radius: 20px;
+  background: #ffffff;
+  color: var(--brand);
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  box-shadow: 0 22px 46px -20px rgba(4, 28, 92, 0.6);
+  transition:
+    transform var(--duration-fast) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-out);
 }
 
-.unlock-card__hint {
-  color: var(--ink-2);
-  font-size: 13px;
+.unlock-cta:active:not(:disabled) {
+  transform: scale(0.975);
+}
+
+.unlock-cta:disabled {
+  opacity: 0.7;
+}
+
+.unlock-hint {
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 11.5px;
   line-height: 1.4;
-}
-
-.unlock-card .btn--primary {
-  margin-top: 16px;
-}
-
-.unlock-dev {
-  display: block;
-  margin: 12px auto 0;
-  font-size: 12px;
   text-align: center;
 }
 
-.unlock-card__links {
+.unlock-more {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid var(--line);
-}
-
-.unlock-card .confirm-inline {
-  margin-top: 12px;
-}
-
-.unlock-card__links--single {
   justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 17px;
+  background: rgba(255, 255, 255, 0.11);
+  backdrop-filter: blur(12px);
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
+}
+
+.unlock-more:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.unlock-more:active {
+  transform: scale(0.985);
+}
+
+.unlock-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.unlock-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  color: var(--ink);
+  text-align: left;
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.unlock-menu__item:hover {
+  background: var(--surface-strong);
+}
+
+.unlock-menu__item:active {
+  transform: scale(0.99);
+}
+
+.unlock-menu__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--brand-soft);
+  color: var(--brand);
+}
+
+.unlock-menu__label {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.unlock-menu__item > svg {
+  color: var(--ink-3);
+}
+
+.unlock-menu__item--danger .unlock-menu__icon {
+  background: var(--negative-soft);
+  color: var(--negative);
+}
+
+.unlock-menu__item--danger .unlock-menu__label {
+  color: var(--negative);
+}
+
+.unlock-menu__tag {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-strong);
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.unlock-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.unlock-confirm__text {
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.unlock-confirm__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.unlock-confirm__actions .btn {
+  flex: 1;
 }
 
 @media (max-width: 480px) {
   .unlock-screen {
-    padding: 24px 14px;
+    padding: calc(14px + env(safe-area-inset-top)) 16px
+      calc(18px + env(safe-area-inset-bottom));
   }
 
-  .unlock-logo {
-    width: 78px;
-    height: 78px;
-    border-radius: 23px;
+  .unlock-content {
+    gap: 26px;
   }
 
-  .unlock-logo img {
-    border-radius: 18px;
+  .unlock-cta {
+    height: 56px;
+    border-radius: 19px;
+  }
+}
+
+@media (max-height: 640px) {
+  .unlock-content {
+    gap: 18px;
   }
 
-  .unlock-account {
-    font-size: 23px;
+  .unlock-name {
+    font-size: 32px;
   }
 
-  .unlock-card {
-    padding: 18px;
-    border-radius: 24px;
+  .unlock-cta {
+    height: 52px;
   }
 
-  .unlock-card__title {
-    font-size: 20px;
+  .unlock-more {
+    height: 44px;
   }
 }
