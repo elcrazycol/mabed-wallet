@@ -696,11 +696,11 @@ h3 {
   color: var(--ink);
   font-size: 11px;
   font-weight: 500;
-  transition: color var(--duration-fast) var(--ease-out);
+  transition: color 240ms var(--ease-out);
 }
 
 .quick-action:hover {
-  color: var(--brand);
+  color: var(--ink-2);
 }
 
 .quick-action__icon {
@@ -712,8 +712,11 @@ h3 {
   background: var(--surface);
   color: var(--ink);
   box-shadow: 0 8px 20px -12px rgba(10, 22, 40, 0.45);
-  transition: background var(--duration-fast) var(--ease-out), color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  transition:
+    background 240ms var(--ease-out),
+    color 240ms var(--ease-out),
+    transform 240ms var(--ease-out),
+    box-shadow 240ms var(--ease-out);
 }
 
 .quick-action:active .quick-action__icon {
@@ -721,8 +724,10 @@ h3 {
 }
 
 .quick-action:hover .quick-action__icon {
-  background: var(--brand);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--brand-soft) 55%, var(--surface));
+  color: var(--brand);
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px -16px rgba(22, 104, 255, 0.35);
 }
 
 .quick-action.is-target {
@@ -744,9 +749,9 @@ h3 {
 }
 
 [data-theme="dark"] .quick-action:hover .quick-action__icon {
-  border-color: var(--brand);
-  background: var(--brand);
-  color: #ffffff;
+  border-color: color-mix(in srgb, var(--brand) 30%, var(--line));
+  background: color-mix(in srgb, var(--brand-soft) 70%, var(--surface-strong));
+  color: var(--brand);
 }
 
 /* ------------------------------------------------------------------------- */
@@ -4175,48 +4180,120 @@ button.settings-row:not(:disabled):hover {
 
 
 .send-page {
-  padding-bottom: 112px;
+  padding-bottom: 140px;
 }
 
-.send-next {
+.send-dock {
   position: fixed;
-  right: 32px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  left: 50%;
+  bottom: calc(84px + env(safe-area-inset-bottom));
   z-index: 30;
-  display: grid;
-  place-items: center;
-  width: 60px;
-  height: 60px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(520px, calc(100% - 28px));
+  padding: 9px 9px 9px 16px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  box-shadow: 0 24px 60px -28px rgba(10, 22, 40, 0.5);
+  backdrop-filter: blur(18px);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 10px);
+  transition:
+    opacity 220ms var(--ease-out),
+    transform 260ms var(--ease-out);
+}
+
+.send-dock.is-ready {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, 0);
+}
+
+.send-dock__summary {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.send-dock__label {
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.send-dock__line {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 14px;
+}
+
+.send-dock__line strong {
+  overflow: hidden;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.send-dock__to {
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.send-dock__action {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 7px;
+  height: 46px;
+  padding: 0 16px;
   border: 0;
-  border-radius: 50%;
+  border-radius: 14px;
   background: linear-gradient(135deg, #1668ff 0%, #58c7ff 100%);
   color: #ffffff;
-  box-shadow: 0 18px 40px -14px rgba(22, 104, 255, 0.75);
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 10px 22px -12px rgba(22, 104, 255, 0.7);
   transition:
     transform var(--duration-fast) var(--ease-out),
-    opacity var(--duration-fast) var(--ease-out),
     box-shadow var(--duration-fast) var(--ease-out);
 }
 
-.send-next:active:not(:disabled) {
-  transform: scale(0.93);
-}
-
-.send-next:disabled {
-  opacity: 0.4;
-  box-shadow: none;
+.send-dock__action:active {
+  transform: scale(0.97);
 }
 
 @media (min-width: 960px) {
   .send-page {
-    padding-bottom: 40px;
+    padding-bottom: 96px;
   }
 
-  .send-next {
-    right: 44px;
-    bottom: 40px;
-    width: 64px;
-    height: 64px;
+  .send-dock {
+    bottom: 32px;
+  }
+}
+
+@media (max-width: 480px) {
+  .send-dock {
+    bottom: calc(82px + env(safe-area-inset-bottom));
+    width: calc(100% - 24px);
+    padding-left: 14px;
+  }
+
+  .send-dock__action {
+    padding: 0 14px;
   }
 }
 

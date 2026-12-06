@@ -95,6 +95,7 @@ export const en = {
   "actions.receive": "Receive",
   "actions.request": "Request",
 
+  "send.dockLabel": "To send",
   "send.amountZero": "Amount must be greater than zero",
   "send.checking": "Checking…",
   "send.addressOk": "Address looks valid",

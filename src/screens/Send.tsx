@@ -166,6 +166,10 @@ export function Send() {
     !overBalance &&
     !recipientError &&
     !resolving;
+  const amountDisplay =
+    asset && amountBase
+      ? `${formatBaseUnits(amountBase, asset.decimals, lang)} ${asset.symbol}`
+      : "";
 
   const changeAsset = (nextDenom: string) => {
     const next = assets.find((value) => value.denom === nextDenom);
@@ -320,15 +324,27 @@ export function Send() {
       </div>
       </div>
 
-      <button
-        className="send-next"
-        type="button"
-        aria-label={t("common.continue")}
-        disabled={!canContinue}
-        onClick={continueToReview}
+      <div
+        className={`send-dock ${canContinue ? "is-ready" : ""}`}
+        aria-hidden={!canContinue}
       >
-        {resolving ? <Spinner size={20} /> : <IconArrowRight size={24} />}
-      </button>
+        <div className="send-dock__summary">
+          <span className="send-dock__label">{t("send.dockLabel")}</span>
+          <span className="send-dock__line">
+            <strong>{amountDisplay}</strong>
+            <span className="send-dock__to">→ {recipientLabel}</span>
+          </span>
+        </div>
+        <button
+          className="send-dock__action"
+          type="button"
+          tabIndex={canContinue ? 0 : -1}
+          onClick={continueToReview}
+        >
+          {t("common.continue")}
+          <IconArrowRight size={17} />
+        </button>
+      </div>
     </>
   );
 }

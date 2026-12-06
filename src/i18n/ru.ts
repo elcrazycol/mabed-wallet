@@ -93,6 +93,7 @@ export const ru = {
   "actions.receive": "Получить",
   "actions.request": "Запросить",
 
+  "send.dockLabel": "К отправке",
   "send.amountZero": "Сумма должна быть больше нуля",
   "send.checking": "Проверяем…",
   "send.addressOk": "Адрес выглядит корректно",
