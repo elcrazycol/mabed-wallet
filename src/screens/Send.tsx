@@ -2,48 +2,143 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconCheck, IconWarning } from "../components/icons.tsx";
-import { Button, EmptyState, Field, Modal } from "../components/ui.tsx";
-import { addressFromBytes, type NameInfo } from "@mabed/sdk";
+import { IconCheck } from "../components/icons.tsx";
+import { Button, EmptyState, Spinner } from "../components/ui.tsx";
+import { addressFromBytes, addressToBytes, type NameInfo } from "@mabed/sdk";
 import { formatBaseUnits, parseAmount, shortAddress } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
+import {
+  readSendFormDraft,
+  saveSendFormDraft,
+  type SendFormDraft,
+  type SendReviewDraft,
+} from "../core/sendDraft.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
 const addressPattern = /^mbd1[a-z0-9]{20,}$/;
 
+/** Keeps digits and one decimal separator, and limits the fractional part. */
+function sanitizeAmount(value: string, decimals: number, separator = "."): string {
+  let clean = value
+    .replace(/\s/g, "")
+    .replace(/,/g, ".")
+    .replace(/[^\d.]/g, "");
+  const dot = clean.indexOf(".");
+  if (dot !== -1) {
+    clean = `${clean.slice(0, dot + 1)}${clean.slice(dot + 1).replace(/\./g, "")}`;
+  }
+  const [whole = "", fraction = ""] = clean.split(".");
+  const limited = fraction.slice(0, decimals);
+  if (dot === -1) return whole;
+  return `${whole || "0"}${separator}${limited}`;
+}
+
 export function Send() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { address, assets, send, resolveInput } = useWallet();
+  const { address, assets, resolveInput } = useWallet();
 
-  const [recipient, setRecipient] = useState(params.get("to") ?? "");
+  const [initial] = useState<SendFormDraft | undefined>(() => {
+    if (params.toString()) {
+      return {
+        recipient: params.get("to") ?? "",
+        amount: params.get("amount") ?? "",
+        denom: params.get("denom") ?? "",
+        memo: params.get("memo") ?? "",
+      };
+    }
+    return readSendFormDraft();
+  });
+
+  const [recipient, setRecipient] = useState(initial?.recipient ?? "");
   const [resolved, setResolved] = useState<NameInfo>();
   const [resolving, setResolving] = useState(false);
-  const [amount, setAmount] = useState(params.get("amount") ?? "");
-  const [denom, setDenom] = useState(
-    params.get("denom") ?? assets[0]?.denom ?? "umbd",
-  );
-  const [memo, setMemo] = useState(params.get("memo") ?? "");
-  const [review, setReview] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  const [success, setSuccess] = useState<string>();
+  const [recipientError, setRecipientError] = useState<string>();
+  const [addressOk, setAddressOk] = useState(false);
+  const [amount, setAmount] = useState(initial?.amount ?? "");
+  const [denom, setDenom] = useState(initial?.denom ?? assets[0]?.denom ?? "umbd");
+  const [memo, setMemo] = useState(initial?.memo ?? "");
 
   const asset = assets.find((value) => value.denom === denom) ?? assets[0];
+
+  useEffect(() => {
+    if (assets.length > 0 && !assets.some((value) => value.denom === denom)) {
+      setDenom(assets[0].denom);
+    }
+  }, [assets, denom]);
+
+  useEffect(() => {
+    const clean = recipient.trim();
+    setResolved(undefined);
+    setAddressOk(false);
+    setRecipientError(undefined);
+    setResolving(false);
+
+    if (!clean || clean === "@") return;
+
+    if (clean.startsWith("@")) {
+      if (clean.length < 4) return;
+      let cancelled = false;
+      setResolving(true);
+      const timer = window.setTimeout(async () => {
+        try {
+          const found = await resolveInput(clean);
+          if (cancelled) return;
+          if (!found) {
+            setRecipientError(t("send.nameNotFound"));
+            return;
+          }
+          if (addressFromBytes(found.owner) === address) {
+            setRecipientError(t("send.self"));
+            return;
+          }
+          setResolved(found);
+        } catch (cause) {
+          if (!cancelled) setRecipientError(humanizeError(cause, t));
+        } finally {
+          if (!cancelled) setResolving(false);
+        }
+      }, 350);
+      return () => {
+        cancelled = true;
+        window.clearTimeout(timer);
+      };
+    }
+
+    if (!clean.startsWith("mbd1")) {
+      if ("mbd1".startsWith(clean)) return;
+      setRecipientError(t("send.invalidRecipient"));
+      return;
+    }
+    if (clean.length < 8) return;
+    if (clean === address) {
+      setRecipientError(t("send.self"));
+      return;
+    }
+    if (!addressPattern.test(clean)) {
+      setRecipientError(t("send.invalidRecipient"));
+      return;
+    }
+    try {
+      addressToBytes(clean);
+      setAddressOk(true);
+    } catch {
+      setRecipientError(t("send.invalidRecipient"));
+    }
+  }, [recipient, address, resolveInput, t]);
+
   const recipientAddress = resolved
     ? addressFromBytes(resolved.owner)
-    : recipient.trim();
+    : addressOk
+      ? recipient.trim()
+      : "";
   const recipientLabel = resolved
     ? `@${resolved.name}`
     : recipientAddress
       ? shortAddress(recipientAddress)
       : "";
-
-  useEffect(() => {
-    if (!denom && assets[0]) setDenom(assets[0].denom);
-  }, [assets, denom]);
 
   const amountBase = useMemo(() => {
     if (!asset) return undefined;
@@ -54,99 +149,69 @@ export function Send() {
     }
   }, [amount, asset]);
 
+  const amountValue = amountBase ? BigInt(amountBase) : 0n;
   const overBalance =
-    asset && amountBase ? BigInt(amountBase) > BigInt(asset.amount) : false;
+    Boolean(asset) && amountBase ? amountValue > BigInt(asset!.amount) : false;
+  const amountError = overBalance
+    ? t("send.insufficient")
+    : amount && amountValue === 0n
+      ? t("send.amountZero")
+      : undefined;
 
-  const resolve = async () => {
-    setError(undefined);
-    setResolved(undefined);
-    const clean = recipient.trim();
-    if (!clean.startsWith("@")) return;
-    setResolving(true);
-    try {
-      const found = await resolveInput(clean);
-      if (!found) {
-        setError(t("send.nameNotFound"));
-        return;
-      }
-      setResolved(found);
-    } catch (cause) {
-      setError(humanizeError(cause, t));
-    } finally {
-      setResolving(false);
+  const canContinue =
+    Boolean(asset) &&
+    Boolean(recipientAddress) &&
+    Boolean(amountBase) &&
+    amountValue > 0n &&
+    !overBalance &&
+    !recipientError &&
+    !resolving;
+
+  const changeAsset = (nextDenom: string) => {
+    const next = assets.find((value) => value.denom === nextDenom);
+    setDenom(nextDenom);
+    if (next) {
+      setAmount((current) =>
+        sanitizeAmount(current.replace(",", "."), next.decimals, lang === "ru" ? "," : "."),
+      );
     }
   };
 
-  const validate = async () => {
-    setError(undefined);
-    const clean = recipient.trim();
-    if (!clean) {
-      setError(t("send.invalidRecipient"));
-      return;
-    }
-    let target = clean;
-    let nameRecord = resolved;
-    if (clean.startsWith("@")) {
-      if (!nameRecord) {
-        setResolving(true);
-        try {
-          nameRecord = await resolveInput(clean);
-        } catch (cause) {
-          setError(humanizeError(cause, t));
-          return;
-        } finally {
-          setResolving(false);
-        }
-      }
-      if (!nameRecord) {
-        setError(t("send.nameNotFound"));
-        return;
-      }
-      setResolved(nameRecord);
-      target = addressFromBytes(nameRecord.owner);
-    }
-    if (!clean.startsWith("@") && !addressPattern.test(clean)) {
-      setError(t("send.invalidRecipient"));
-      return;
-    }
-    if (target === address) {
-      setError(t("send.self"));
-      return;
-    }
-    if (!asset) {
-      setError(t("send.noAssets"));
-      return;
-    }
-    if (!amountBase || BigInt(amountBase) === 0n) {
-      setError(t("errors.amount"));
-      return;
-    }
-    if (overBalance) {
-      setError(t("send.insufficient"));
-      return;
-    }
-    setReview(true);
+  const maxAmount = () => {
+    if (!asset) return;
+    setAmount(formatBaseUnits(asset.amount, asset.decimals, "en").replace(/\s/g, ""));
   };
 
-  const confirm = async () => {
-    if (!asset || !amountBase) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      const result = await send({
-        to: recipientAddress,
-        amount: amountBase,
-        denom: asset.denom,
-        memo,
-      });
-      setReview(false);
-      setSuccess(result.hash);
-    } catch (cause) {
-      setReview(false);
-      setError(humanizeError(cause, t));
-    } finally {
-      setBusy(false);
-    }
+  const recipientHint = resolving
+    ? t("send.checking")
+    : recipientError
+      ? recipientError
+      : resolved
+        ? `@${resolved.name}, ${shortAddress(addressFromBytes(resolved.owner))}`
+        : addressOk
+          ? t("send.addressOk")
+          : null;
+
+  const continueToReview = () => {
+    if (!asset || !amountBase || !recipientAddress || !canContinue) return;
+    saveSendFormDraft({
+      recipient,
+      amount,
+      denom: asset.denom,
+      memo,
+    });
+    const draft: SendReviewDraft = {
+      recipient,
+      amount,
+      denom: asset.denom,
+      memo,
+      to: recipientAddress,
+      label: recipientLabel,
+      amountBase,
+      symbol: asset.symbol,
+      decimals: asset.decimals,
+    };
+    navigate("/send/confirm", { state: draft });
   };
 
   if (assets.length === 0) {
@@ -169,166 +234,126 @@ export function Send() {
     <div className="page page--narrow">
       <PageHeader title={t("send.title")} />
 
-      <div className="form-card">
-        <Field label={t("send.recipient")}>
-          <div className="input-with-action">
+      <div className="send-form">
+        <label
+          className={`send-island ${
+            recipientError ? "is-error" : resolved || addressOk ? "is-valid" : ""
+          }`}
+        >
+          <span className="send-island__label">{t("send.recipient")}</span>
+          <span className="send-island__row">
             <input
-              className="input"
+              className={`send-island__input ${addressOk ? "is-address" : ""}`}
               value={recipient}
-              onChange={(event) => {
-                setRecipient(event.target.value);
-                setResolved(undefined);
-              }}
-              onBlur={() => void resolve()}
-              placeholder="@anna или mbd1…"
+              onChange={(event) => setRecipient(event.target.value)}
+              placeholder={t("send.recipientPlaceholder")}
               spellCheck={false}
               autoCapitalize="none"
+              autoCorrect="off"
+              aria-invalid={Boolean(recipientError)}
             />
-            {recipient.startsWith("@") && resolving ? (
-              <span className="input-suffix">…</span>
+            {resolving ? (
+              <Spinner size={16} />
+            ) : resolved || addressOk ? (
+              <IconCheck size={16} />
             ) : null}
-          </div>
-          {resolved ? (
-            <span className="resolved-hint">
-              <IconCheck size={14} />
-              @{resolved.name}, {shortAddress(addressFromBytes(resolved.owner))}
+          </span>
+          {recipientHint ? (
+            <span
+              className={`send-island__meta ${
+                recipientError
+                  ? "is-error"
+                  : resolved || addressOk
+                    ? "is-valid"
+                    : ""
+              }`}
+            >
+              {recipientHint}
             </span>
           ) : null}
-        </Field>
+        </label>
 
-        <Field label={t("send.asset")}>
+        <label className="send-island">
+          <span className="send-island__label">{t("send.asset")}</span>
           <select
-            className="input"
+            className="send-asset"
             value={asset?.denom ?? ""}
-            onChange={(event) => setDenom(event.target.value)}
+            onChange={(event) => changeAsset(event.target.value)}
           >
             {assets.map((value) => (
               <option key={value.denom} value={value.denom}>
-                {value.symbol}, {formatBaseUnits(value.amount, value.decimals, lang)}
+                {value.symbol}
               </option>
             ))}
           </select>
-        </Field>
+          {asset ? (
+            <span className="send-island__meta">
+              {t("send.available")}: {formatBaseUnits(asset.amount, asset.decimals, lang)}{" "}
+              {asset.symbol}
+            </span>
+          ) : null}
+        </label>
 
-        <Field
-          label={t("send.amount")}
-          hint={
-            asset
-              ? `Доступно ${formatBaseUnits(asset.amount, asset.decimals, lang)} ${asset.symbol}`
-              : undefined
-          }
-          error={overBalance ? t("send.insufficient") : undefined}
-        >
-          <div className="amount-input">
+        <label className={`send-island send-island--amount ${amountError ? "is-error" : ""}`}>
+          <span className="send-island__label">{t("send.amount")}</span>
+          <span className="send-amount">
             <input
-              className="input input--amount"
+              className="send-amount__input"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
-              placeholder={t("send.amountPlaceholder")}
+              onChange={(event) =>
+                asset &&
+                setAmount(
+                  sanitizeAmount(
+                    event.target.value,
+                    asset.decimals,
+                    lang === "ru" ? "," : ".",
+                  ),
+                )
+              }
+              placeholder="0"
               inputMode="decimal"
               autoComplete="off"
+              aria-invalid={Boolean(amountError)}
             />
-            <button
-              className="amount-input__max"
-              type="button"
-              onClick={() =>
-                asset && setAmount(formatBaseUnits(asset.amount, asset.decimals, "en"))
-              }
-            >
+            <span className="send-amount__symbol">{asset?.symbol}</span>
+            <button className="send-amount__max" type="button" onClick={maxAmount}>
               MAX
             </button>
-            <span className="amount-input__symbol">{asset?.symbol}</span>
-          </div>
-        </Field>
+          </span>
+          <span className={`send-island__meta ${amountError ? "is-error" : ""}`}>
+            {amountError
+              ? amountError
+              : asset
+                ? `${t("send.available")}: ${formatBaseUnits(asset.amount, asset.decimals, lang)} ${asset.symbol} · ${t("send.decimalsHint", { count: asset.decimals })}`
+                : null}
+          </span>
+        </label>
 
-        <Field label={t("send.memo")} hint={t("common.optional")}>
+        <label className="send-island">
+          <span className="send-island__label">
+            {t("send.memo")}
+            <span className="send-island__optional">{t("common.optional")}</span>
+          </span>
           <input
-            className="input"
+            className="send-island__input"
             value={memo}
             onChange={(event) => setMemo(event.target.value)}
             placeholder={t("send.memoPlaceholder")}
             maxLength={256}
           />
-        </Field>
-
-        {error ? (
-          <div className="banner banner--error">
-            <IconWarning size={16} />
-            <span>{error}</span>
-          </div>
-        ) : null}
-
-        <Button
-          variant="primary"
-          size="md"
-          className="btn--full"
-          loading={resolving}
-          onClick={() => void validate()}
-        >
-          {t("send.review")}
-        </Button>
+        </label>
       </div>
 
-      <Modal
-        open={review}
-        onClose={() => setReview(false)}
-        title={t("send.confirmTitle")}
-        subtitle={t("send.confirmText")}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setReview(false)} disabled={busy}>
-              {t("common.cancel")}
-            </Button>
-            <Button variant="primary" loading={busy} onClick={() => void confirm()}>
-              {t("send.button")}
-            </Button>
-          </>
-        }
+      <Button
+        variant="primary"
+        size="md"
+        className="btn--full"
+        loading={resolving}
+        disabled={!canContinue}
+        onClick={continueToReview}
       >
-        <div className="review">
-          <div className="review__row">
-            <span>{t("send.recipient")}</span>
-            <strong>{recipientLabel}</strong>
-          </div>
-          <div className="review__row">
-            <span>{t("send.amount")}</span>
-            <strong>
-              {asset && amountBase
-                ? `${formatBaseUnits(amountBase, asset.decimals, lang)} ${asset.symbol}`
-                : ""}
-            </strong>
-          </div>
-          {memo ? (
-            <div className="review__row">
-              <span>{t("send.memo")}</span>
-              <strong>{memo}</strong>
-            </div>
-          ) : null}
-          <div className="review__row review__row--muted">
-            <span>{t("home.network")}</span>
-            <strong>devnet</strong>
-          </div>
-        </div>
-      </Modal>
-
-      <Modal
-        open={Boolean(success)}
-        onClose={() => navigate("/activity")}
-        title={t("send.success")}
-        subtitle={t("send.successText")}
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => navigate("/")}>
-              {t("common.done")}
-            </Button>
-            <Button variant="primary" onClick={() => navigate("/activity")}>
-              {t("home.seeAll")}
-            </Button>
-          </>
-        }
-      >
-        <div className="mono hash-box">{success}</div>
-      </Modal>
+        {t("common.continue")}
+      </Button>
     </div>
   );
 }

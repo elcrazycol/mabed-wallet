@@ -15,6 +15,7 @@ import { Receive } from "./screens/Receive.tsx";
 import { Recovery } from "./screens/Recovery.tsx";
 import { Request } from "./screens/Request.tsx";
 import { Send } from "./screens/Send.tsx";
+import { SendConfirm } from "./screens/SendConfirm.tsx";
 import { Settings } from "./screens/Settings.tsx";
 import { Unlock } from "./screens/Unlock.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
@@ -41,6 +42,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="send" element={<Send />} />
+            <Route path="send/confirm" element={<SendConfirm />} />
             <Route path="receive" element={<Receive />} />
             <Route path="request" element={<Request />} />
             <Route path="pay/:intentId" element={<Pay />} />
