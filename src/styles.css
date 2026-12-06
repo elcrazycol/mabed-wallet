@@ -4004,28 +4004,38 @@ button.settings-row:not(:disabled):hover {
   font-size: 11px;
 }
 
-.send-confirm__details {
-  border-top: 1px solid var(--line);
-}
-
-.send-confirm__row {
+.send-confirm__bubbles {
   display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  padding: 12px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 13px;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
 }
 
-.send-confirm__row span {
+.send-confirm__bubble {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  max-width: 100%;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 65%, var(--bg));
+}
+
+.send-confirm__bubble-label {
   flex: 0 0 auto;
   color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
 }
 
-.send-confirm__row strong {
+.send-confirm__bubble-value {
   overflow-wrap: anywhere;
+  font-size: 11.5px;
   font-weight: 600;
-  text-align: right;
+  line-height: 1.35;
 }
 
 .send-review {

@@ -61,19 +61,19 @@ export function SendConfirm() {
         </div>
       </section>
 
-      <div className="send-confirm__details">
-        <div className="send-confirm__row">
-          <span>{t("send.recipient")}</span>
-          <strong className="mono">{draft.to}</strong>
+      <div className="send-confirm__bubbles">
+        <div className="send-confirm__bubble">
+          <span className="send-confirm__bubble-label">{t("send.recipient")}</span>
+          <span className="send-confirm__bubble-value mono">{draft.to}</span>
         </div>
-        <div className="send-confirm__row">
-          <span>{t("send.asset")}</span>
-          <strong>{draft.symbol}</strong>
+        <div className="send-confirm__bubble">
+          <span className="send-confirm__bubble-label">{t("send.asset")}</span>
+          <span className="send-confirm__bubble-value">{draft.symbol}</span>
         </div>
         {draft.memo ? (
-          <div className="send-confirm__row">
-            <span>{t("send.memo")}</span>
-            <strong>{draft.memo}</strong>
+          <div className="send-confirm__bubble">
+            <span className="send-confirm__bubble-label">{t("send.memo")}</span>
+            <span className="send-confirm__bubble-value">{draft.memo}</span>
           </div>
         ) : null}
       </div>
