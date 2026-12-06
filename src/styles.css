@@ -27,6 +27,7 @@
   --warning-soft: #fff4df;
   --shadow-hero: 0 26px 60px -24px rgba(12, 58, 160, 0.55);
   --shadow-card: 0 18px 46px -30px rgba(10, 22, 40, 0.28);
+  --scroll-thumb: rgba(10, 18, 32, 0.3);
   --duration-fast: 140ms;
   --duration-base: 200ms;
   --duration-slow: 280ms;
@@ -67,11 +68,47 @@
   --warning-soft: #33240b;
   --shadow-hero: 0 26px 60px -24px rgba(0, 0, 0, 0.8);
   --shadow-card: 0 18px 46px -30px rgba(0, 0, 0, 0.7);
+  --scroll-thumb: rgba(244, 248, 255, 0.26);
 }
 
 /* ------------------------------------------------------------------------- */
 /* Base                                                                      */
 /* ------------------------------------------------------------------------- */
+
+* {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+*::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+.scroll-indicator {
+  position: fixed;
+  z-index: 190;
+  width: 3px;
+  border-radius: 999px;
+  background: var(--scroll-thumb);
+  opacity: 0;
+  transform: translateX(1px);
+  pointer-events: none;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+.scroll-indicator.is-visible {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-indicator {
+    transition: none;
+  }
+}
 
 *,
 *::before,

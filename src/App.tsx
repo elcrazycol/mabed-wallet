@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
 
 import { Layout } from "./components/Layout.tsx";
+import { ScrollIndicator } from "./components/ScrollIndicator.tsx";
 import { Splash } from "./components/Splash.tsx";
 import { Activity } from "./screens/Activity.tsx";
 import { Create } from "./screens/Create.tsx";
@@ -55,6 +56,7 @@ export default function App() {
           </Route>
         </Routes>
       ) : null}
+      <ScrollIndicator />
     </HashRouter>
   );
 }
