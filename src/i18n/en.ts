@@ -404,7 +404,7 @@ export const en = {
   "subscriptions.payeeNotFound": "No payee was found for this address.",
   "subscriptions.payeeInvalid": "Enter an @name or an address.",
   "subscriptions.charged": "Charged {amount} · {name}",
-  "subscriptions.chargedMany": "Charged {count} subscription payments",
+  "subscriptions.chargedMany": "New subscription charges: {count}",
   "subscriptions.orderId": "Order id",
   "subscriptions.createdAt": "Created",
   "recovery.phraseOnce": "The phrase was shown once when the wallet was created. It is no longer available in the app.",
