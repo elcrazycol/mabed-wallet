@@ -2,10 +2,9 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { AssetSelect } from "../components/AssetSelect.tsx";
-import { PageHeader } from "../components/PageHeader.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
-import { IconCheck, IconShare, IconWarning } from "../components/icons.tsx";
-import { Button, CopyButton, EmptyState, Field } from "../components/ui.tsx";
+import { IconShare, IconWarning } from "../components/icons.tsx";
+import { Button, EmptyState } from "../components/ui.tsx";
 import { formatBaseUnits, parseAmount, sanitizeAmountInput } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import { buildWebIntentLink, shareLink } from "../core/links.ts";
@@ -42,6 +41,10 @@ export function Request() {
         ? t("send.amountZero")
         : undefined
     : undefined;
+  const amountLabel =
+    asset && amountBase
+      ? formatBaseUnits(amountBase, asset.decimals, lang)
+      : "";
 
   const create = async () => {
     setError(undefined);
@@ -67,10 +70,22 @@ export function Request() {
 
   const link = created ? buildWebIntentLink(created.intentId) : "";
 
+  const share = async () => {
+    try {
+      const result = await shareLink(
+        t("request.title"),
+        t("request.createdText"),
+        link,
+      );
+      if (result === "copied") toast.show(t("common.copied"), "success");
+    } catch {
+      toast.show(t("errors.generic"), "error");
+    }
+  };
+
   if (assets.length === 0) {
     return (
-      <div className="page page--narrow">
-        <PageHeader title={t("request.title")} />
+      <div className="page page--narrow request-page">
         <EmptyState
           title={t("request.noAssets")}
           action={
@@ -84,62 +99,43 @@ export function Request() {
   }
 
   return (
-    <div className="page page--narrow">
-      <PageHeader title={t("request.title")} />
-
+    <div
+      className={`page page--narrow request-page ${
+        created ? "request-result-page" : ""
+      }`}
+    >
       {created ? (
-        <div className="created-card">
-          <div className="created-card__head">
-            <span className="created-card__icon">
-              <IconCheck size={18} />
+        <>
+          <div className="request-result">
+            <span className="request-result__eyebrow">
+              {t("request.created")}
             </span>
-            <div>
-              <h2 className="created-card__title">{t("request.created")}</h2>
-              <p className="created-card__text">{t("request.createdText")}</p>
+            <div className="request-result__qr">
+              <QRCodeView value={link} size={236} />
             </div>
+            <div className="request-result__amount">
+              {amountLabel}
+              <span>{asset?.symbol}</span>
+            </div>
+            {memo ? <div className="request-result__memo">{memo}</div> : null}
           </div>
-          <QRCodeView value={link} size={196} />
-          <div className="created-card__amount">
-            {asset && amountBase
-              ? `${formatBaseUnits(amountBase, asset.decimals, lang)} ${asset.symbol}`
-              : ""}
-          </div>
-          {memo ? <div className="created-card__memo">{memo}</div> : null}
-          <div className="created-card__actions">
-            <CopyButton value={link} label={t("request.share")} />
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={async () => {
-                try {
-                  const result = await shareLink(
-                    t("request.title"),
-                    t("request.createdText"),
-                    link,
-                  );
-                  if (result === "copied") toast.show(t("common.copied"), "success");
-                } catch {
-                  toast.show(t("errors.generic"), "error");
-                }
-              }}
-            >
-              <IconShare size={16} />
-              {t("common.share")}
-            </Button>
-          </div>
-          <div className="created-card__footer">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => navigate(`/pay/${encodeURIComponent(created.intentId)}`)}
+
+          <div className="request-result__actions">
+            <button className="request-share" type="button" onClick={() => void share()}>
+              <IconShare size={17} />
+              {t("request.share")}
+            </button>
+            <button
+              className="text-link"
+              type="button"
+              onClick={() =>
+                navigate(`/pay/${encodeURIComponent(created.intentId)}`)
+              }
             >
               {t("request.open")}
-            </Button>
-            <Button variant="primary" size="sm" onClick={() => navigate("/")}>
-              {t("common.done")}
-            </Button>
+            </button>
           </div>
-        </div>
+        </>
       ) : (
         <>
           <div className="send-form">
@@ -240,9 +236,9 @@ export function Request() {
           ) : null}
 
           <Button
-            variant="primary"
+            variant="ghost"
             size="md"
-            className="btn--full"
+            className="btn--full request-create"
             loading={busy}
             disabled={!amountBase || BigInt(amountBase) === 0n}
             onClick={() => void create()}

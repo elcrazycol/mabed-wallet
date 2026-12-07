@@ -230,21 +230,22 @@ export function Pay() {
       {!action ? (
         <>
           {intent.status === IntentStatus.INTENT_STATUS_PAID && isOwn ? (
-            <div className="pay-card__actions">
+            <div className="pay-actions">
               <Button
-                variant="primary"
+                variant="ghost"
                 size="md"
+                className="btn--full pay-accept"
                 onClick={() => setAction("settle")}
               >
                 {t("pay.settle")}
               </Button>
-              <Button
-                variant="ghost"
-                size="md"
+              <button
+                className="text-link text-link--danger pay-refund"
+                type="button"
                 onClick={() => setAction("refund")}
               >
                 {t("pay.refund")}
-              </Button>
+              </button>
             </div>
           ) : intent.status === IntentStatus.INTENT_STATUS_OPEN && isOwn ? (
             <>
