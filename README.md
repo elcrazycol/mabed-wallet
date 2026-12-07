@@ -83,9 +83,11 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
 - Home: balance in a selectable asset, asset list, recent history, three actions.
 - Send: address, `@name`, contact or QR target; amount, memo, review, status.
 - Receive: address QR, share link, request with an amount.
-- Request: an on-chain intent with TTL; QR and share link; payee can settle or
-  refund after payment.
-- Pay: invoice screen for payer and payee, human status, settle/refund/cancel.
+- Request: an instant on-chain invoice with TTL, QR and share link. The payment
+  lands on the payee's balance immediately; held intents remain for merchant
+  and escrow flows.
+- Pay: invoice screen for payer and payee. Instant invoices settle on payment;
+  held intents still support settle/refund/cancel.
 - People: on-chain `@name` search, local contacts, recent counterparties.
 - History: indexer-backed transfers and intents, grouped by day, no fee noise.
 - Recovery: passphrase-encrypted recovery file, local check of a file and its
@@ -178,8 +180,8 @@ pnpm build
 ```
 
 Screens were verified against a local devnet with the indexer and faucet:
-onboarding, `@anna` claim, send, request, pay from a second key, settle, history,
-recovery file, reset and import.
+onboarding, `@anna` claim, send, instant request, pay from a second key,
+history, recovery file, reset and import.
 
 ## Known limits
 

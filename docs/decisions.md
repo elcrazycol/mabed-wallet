@@ -11,6 +11,7 @@ wallet, not consensus changes.
 | Name policy | first come, one per account, Latin, no transfer/auction | Small and safe for a testnet; fees prevent free squatting in production |
 | Value display | token amounts only | No price oracle and no fake dollar total |
 | Home | balance, assets, recent history, three tabs | A wallet should answer “how much” and “what happened” first |
+| Request settlement | instant for normal wallet invoices, hold for escrow and merchant flows | A consumer invoice should credit the payee immediately; custody is a separate product choice |
 | MVP scope | onboarding, send/receive, names/contacts, request, QR/links | The shortest path to the 60-second payment promise |
 | New recipient | invite link | No auto-creation on receive (ADR-002) and no claim module yet |
 | Gas | faucet + hidden fee | Devnet onboarding cannot ask a newcomer to buy gas; production uses a sponsor |

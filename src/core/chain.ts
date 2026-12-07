@@ -291,6 +291,7 @@ export async function createRequest(
     memo: input.memo,
     orderId: newOrderId("req"),
     ttlSeconds: input.ttlSeconds ?? 3600,
+    instant: true,
   });
   if (result.response.code !== 0) {
     throw new Error(
