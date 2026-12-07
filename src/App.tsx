@@ -21,6 +21,9 @@ import { Request } from "./screens/Request.tsx";
 import { Send } from "./screens/Send.tsx";
 import { SendConfirm } from "./screens/SendConfirm.tsx";
 import { Settings } from "./screens/Settings.tsx";
+import { SubscriptionDetail } from "./screens/SubscriptionDetail.tsx";
+import { SubscriptionNew } from "./screens/SubscriptionNew.tsx";
+import { Subscriptions } from "./screens/Subscriptions.tsx";
 import { Unlock } from "./screens/Unlock.tsx";
 import { Welcome } from "./screens/Welcome.tsx";
 import { useWallet } from "./state/wallet.tsx";
@@ -56,6 +59,9 @@ export default function App() {
             <Route path="activity" element={<Activity />} />
             <Route path="guardian" element={<GuardianApprove />} />
             <Route path="settings" element={<Settings />} />
+            <Route path="subscriptions" element={<Subscriptions />} />
+            <Route path="subscriptions/new" element={<SubscriptionNew />} />
+            <Route path="subscriptions/:id" element={<SubscriptionDetail />} />
             <Route path="settings/recovery" element={<Recovery />} />
             <Route path="settings/guardians" element={<Guardians />} />
             <Route path="*" element={<Navigate to="/" replace />} />

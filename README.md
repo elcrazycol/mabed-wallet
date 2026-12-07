@@ -10,13 +10,13 @@ consensus, accounts, assets and names; the wallet owns the consumer experience.
 It consumes `@mabed/sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
-  guardian policy, recovery-file checks, the one-time 24-word phrase reveal and
-  guardian recovery with signed approval links are in.
+  guardian policy, recovery-file checks, the one-time 24-word phrase reveal,
+  guardian recovery with signed approval links and subscriptions are in.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
-- **Next:** real P-256 passkey signatures (Phase 6), subscriptions, the
-  reference shop, and a native Android app.
+- **Next:** real P-256 passkey signatures (Phase 6), the reference shop, and a
+  native Android app.
 
 ## Run it
 
@@ -88,13 +88,18 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
   and escrow flows.
 - Pay: invoice screen for payer and payee. Instant invoices settle on payment;
   held intents still support settle/refund/cancel.
+- Subscriptions: consumer mandates with a per-period limit, billing period,
+  duration, charge history and one-tap revoke. New charges arrive as a quiet
+  in-app notice; the payee pulls, the wallet never auto-debits by itself.
 - People: on-chain `@name` search, local contacts, recent counterparties.
 - History: indexer-backed transfers and intents, grouped by day, no fee noise.
 - Recovery: passphrase-encrypted recovery file, local check of a file and its
   password, and a guided one-time 24-word reveal during account creation.
 - Trusted people (guardians in protocol terms): 2–5 addresses, a signature
-  threshold and a timelock, stored on-chain. Recovery approval links come next.
-- Settings: profile, network, RU/EN, light/dark/system, recovery, reset.
+  threshold and a timelock, stored on-chain, plus recovery approval links that
+  work from a new device.
+- Settings: profile, payments, network, RU/EN, light/dark/system, recovery,
+  reset.
 - PWA manifest and service worker; desktop sidebar and mobile bottom navigation.
 
 ## Architecture
@@ -110,6 +115,7 @@ src/
     history.ts      indexer projections and module-transfer filtering
     links.ts        mbd: URIs, web links, QR/share helpers
     recovery.ts     guardian request/approval/draft encoding
+    subscriptions.ts mandates, charges and charge-notification bookkeeping
     base64.ts       byte/base64url helpers
   state/
     wallet.tsx      phase machine, vault unlock, balances, actions
@@ -119,7 +125,7 @@ src/
   i18n/             ru/en dictionaries, typed keys
   components/       layout, buttons, fields, modal, rows, icons, QR
   screens/          onboarding, home, send, receive, request, pay, people,
-                    guardian approval, recovery start/wait, ...
+                    subscriptions, guardian approval, recovery start/wait, ...
 ```
 
 The `core/` layer does not import React. The UI talks to the wallet state, and
@@ -141,6 +147,9 @@ This is a **non-custodial local wallet**, not a server account.
 - XSS in the wallet origin can act inside an unlocked session. A production
   deployment needs a strict CSP, dependency review and a hardware-backed
   Android keystore later.
+- A mandate lets a payee pull up to a per-period limit until it is revoked or
+  expires. The limit, period and duration are enforced on-chain; the wallet
+  shows every pull and offers an immediate revoke.
 - Losing the device without a recovery file is survivable if guardians are set:
   the new device asks them to sign the new key, and the old device can cancel a
   pending recovery from the wallet banner.

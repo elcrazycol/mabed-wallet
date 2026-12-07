@@ -10,7 +10,7 @@ import {
 import { Segmented, type SegmentedOption } from "../components/Segmented.tsx";
 import { Button, CopyButton, Modal } from "../components/ui.tsx";
 import { config } from "../core/config.ts";
-import { useI18n, type Lang } from "../i18n/index.tsx";
+import { useI18n, type Lang, type TranslationKey } from "../i18n/index.tsx";
 import { useTheme, type Theme } from "../state/theme.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
@@ -34,6 +34,16 @@ function Row({
   );
 }
 
+function activeSubscriptionsLabel(
+  count: number,
+  t: (key: TranslationKey, params?: Record<string, string | number>) => string,
+): string {
+  if (count <= 0) return t("subscriptions.settingsNone");
+  if (count === 1) return t("subscriptions.settingsCountOne");
+  if (count < 5) return t("subscriptions.settingsCountFew", { count });
+  return t("subscriptions.settingsCountMany", { count });
+}
+
 export function Settings() {
   const { t, lang, setLang } = useI18n();
   const { theme, setTheme } = useTheme();
@@ -42,9 +52,13 @@ export function Settings() {
     address,
     guardians,
     recoveryReady,
+    subscriptions,
     lock,
     reset,
   } = useWallet();
+  const activeSubscriptions = subscriptions.filter(
+    (item) => item.status === "active",
+  ).length;
   const navigate = useNavigate();
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -79,6 +93,19 @@ export function Settings() {
               {name ? t("settings.nameAction") : t("people.claim")}
             </Button>
           </div>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section__head">
+          <h2 className="section__title">{t("settings.payments")}</h2>
+        </div>
+        <div className="settings-card">
+          <Row
+            label={t("subscriptions.title")}
+            value={activeSubscriptionsLabel(activeSubscriptions, t)}
+            onClick={() => navigate("/subscriptions")}
+          />
         </div>
       </section>
 

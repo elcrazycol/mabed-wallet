@@ -28,9 +28,13 @@ export function Layout() {
   const showBack = !["/", "/people", "/settings"].includes(location.pathname);
   const backTo = location.pathname.startsWith("/settings/")
     ? "/settings"
-    : location.pathname.startsWith("/pay/")
-      ? "/activity"
-      : "/";
+    : location.pathname.startsWith("/subscriptions/")
+      ? "/subscriptions"
+      : location.pathname.startsWith("/subscriptions")
+        ? "/settings"
+        : location.pathname.startsWith("/pay/")
+          ? "/activity"
+          : "/";
 
   const goBack = () => {
     if (location.key !== "default") navigate(-1);

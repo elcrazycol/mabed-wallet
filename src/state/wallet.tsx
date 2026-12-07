@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  addressFromBytes,
   addressFromMnemonic,
   addressFromPubkey,
   cancelIntent,
@@ -30,6 +31,7 @@ import {
 
 import {
   accountExists,
+  addressBytes,
   claimName,
   connectWallet,
   createRequest,
@@ -56,7 +58,20 @@ import {
 } from "../core/chain.ts";
 import { bytesToBase64Url, base64UrlToBytes, randomBytes } from "../core/base64.ts";
 import { config, STORAGE_KEYS } from "../core/config.ts";
+import { formatBaseUnits, shortAddress, subdenomOf } from "../core/format.ts";
 import { loadHistory, type HistoryItem } from "../core/history.ts";
+import {
+  clearSeenCharges,
+  createSubscriptionOnChain,
+  effectiveSpent,
+  loadSubscriptionCharges,
+  loadSubscriptions,
+  readSeenCharges,
+  revokeSubscriptionOnChain,
+  writeSeenCharges,
+  type SubscriptionChargeView,
+  type SubscriptionView,
+} from "../core/subscriptions.ts";
 import {
   clearRecoveryDraft,
   loadRecoveryDraft,
@@ -84,6 +99,8 @@ import {
   biometricAvailable,
   registerBiometric,
 } from "../core/webauthn.ts";
+import { useI18n } from "../i18n/index.tsx";
+import { useToast } from "./toast.tsx";
 
 export type WalletPhase =
   | "boot"
@@ -114,6 +131,9 @@ interface WalletValue {
   namesByAddress: Record<string, string>;
   guardians?: GuardianPolicyView;
   pendingRecovery?: { executeAfter: number };
+  subscriptions: SubscriptionView[];
+  subscriptionCharges: Record<string, SubscriptionChargeView[]>;
+  subscriptionsError?: string;
   recoveryDraft?: RecoveryDraft;
   biometricOk: boolean;
   recoveryReady: boolean;
@@ -170,6 +190,15 @@ interface WalletValue {
   approveRecovery(request: RecoveryRequest): Promise<RecoveryApproval>;
   discardRecovery(): Promise<void>;
   cancelPendingRecovery(): Promise<void>;
+  refreshSubscriptions(): Promise<void>;
+  createSubscription(input: {
+    payee: string;
+    amount: string;
+    periodSeconds: number;
+    durationSeconds: number;
+    memo?: string;
+  }): Promise<{ mandateId: string }>;
+  revokeSubscription(mandateId: string): Promise<void>;
   dismissError(): void;
 }
 
@@ -209,6 +238,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [pendingRecovery, setPendingRecovery] = useState<{
     executeAfter: number;
   }>();
+  const [subscriptions, setSubscriptions] = useState<SubscriptionView[]>([]);
+  const [subscriptionCharges, setSubscriptionCharges] = useState<
+    Record<string, SubscriptionChargeView[]>
+  >({});
+  const [subscriptionsError, setSubscriptionsError] = useState<string>();
   const [recoveryDraft, setRecoveryDraft] = useState<RecoveryDraft>();
   const [biometricOk, setBiometricOk] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(
@@ -220,6 +254,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [primaryDenom, setPrimaryDenomState] = useState(
     () => readStorage(STORAGE_KEYS.primaryDenom) ?? "umbd",
   );
+
+  const toast = useToast();
+  const { t, lang } = useI18n();
 
   const ctxRef = useRef<MabedContext | undefined>(undefined);
   const queriesRef = useRef<MabedQueries | undefined>(undefined);
@@ -286,20 +323,17 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setNamesByAddress({});
     setGuardians(undefined);
     setPendingRecovery(undefined);
+    setSubscriptions([]);
+    setSubscriptionCharges({});
+    setSubscriptionsError(undefined);
     setName(undefined);
     setPhase(vault ? "locked" : "empty");
   }, [clearTimer, disconnect, vault]);
 
-  const resolveCounterparties = useCallback(
-    async (queries: MabedQueries, items: HistoryItem[]) => {
-      const pending = Array.from(
-        new Set(
-          items
-            .map((item) => item.counterparty)
-            .filter((value): value is string => Boolean(value)),
-        ),
-      )
-        .filter((value) => !namesCacheRef.current[value])
+  const cacheNames = useCallback(
+    async (queries: MabedQueries, addresses: string[]) => {
+      const pending = Array.from(new Set(addresses))
+        .filter((value) => Boolean(value) && !namesCacheRef.current[value])
         .slice(0, 24);
       if (pending.length === 0) return;
       const resolved = await Promise.all(
@@ -316,6 +350,104 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setNamesByAddress(next);
     },
     [],
+  );
+
+  const resolveCounterparties = useCallback(
+    async (queries: MabedQueries, items: HistoryItem[]) => {
+      await cacheNames(
+        queries,
+        items
+          .map((item) => item.counterparty)
+          .filter((value): value is string => Boolean(value)),
+      );
+    },
+    [cacheNames],
+  );
+
+  const loadSubscriptionsInto = useCallback(
+    async (
+      queries: MabedQueries,
+      currentAddress: string,
+      options?: { notify?: boolean },
+    ) => {
+      try {
+        const list = await loadSubscriptions(queries, currentAddress);
+        const entries = await Promise.all(
+          list.map(async (subscription) => {
+            const charges = await loadSubscriptionCharges(
+              queries,
+              subscription.id,
+            ).catch(() => []);
+            return [subscription.id, charges] as const;
+          }),
+        );
+        const charges = Object.fromEntries(entries) as Record<
+          string,
+          SubscriptionChargeView[]
+        >;
+
+        const seen = readSeenCharges(currentAddress);
+        const fresh: SubscriptionChargeView[] = [];
+        if (seen) {
+          for (const subscription of list) {
+            const lastSeen = seen[subscription.id] ?? 0;
+            for (const charge of charges[subscription.id] ?? []) {
+              if (charge.height > lastSeen) fresh.push(charge);
+            }
+          }
+        }
+
+        await cacheNames(
+          queries,
+          list.map((subscription) => subscription.payee),
+        );
+
+        if (seen && fresh.length > 0 && options?.notify !== false) {
+          if (fresh.length === 1) {
+            const charge = fresh[0];
+            const subscription = list.find(
+              (item) => item.id === charge.mandateId,
+            );
+            const counterparty = subscription?.payee ?? "";
+            const label = namesCacheRef.current[counterparty]
+              ? `@${namesCacheRef.current[counterparty]}`
+              : shortAddress(counterparty);
+            toast.show(
+              t("subscriptions.charged", {
+                amount: `${formatBaseUnits(charge.amount, charge.decimals, lang)} ${subdenomOf(charge.denom)}`,
+                name: label,
+              }),
+              "info",
+            );
+          } else {
+            toast.show(
+              t("subscriptions.chargedMany", { count: fresh.length }),
+              "info",
+            );
+          }
+        }
+
+        const nextSeen = { ...(seen ?? {}) };
+        for (const subscription of list) {
+          const top = charges[subscription.id]?.[0]?.height ?? 0;
+          if (top > (nextSeen[subscription.id] ?? 0)) {
+            nextSeen[subscription.id] = top;
+          } else if (!(subscription.id in nextSeen)) {
+            nextSeen[subscription.id] = 0;
+          }
+        }
+        writeSeenCharges(currentAddress, nextSeen);
+
+        setSubscriptions(list);
+        setSubscriptionCharges(charges);
+        setSubscriptionsError(undefined);
+      } catch (cause) {
+        setSubscriptionsError(
+          cause instanceof Error ? cause.message : "subscriptions unavailable",
+        );
+      }
+    },
+    [cacheNames, lang, t, toast],
   );
 
   const loadData = useCallback(async () => {
@@ -345,10 +477,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setHistory(nextHistory.items);
       setHistoryDegraded(nextHistory.degraded);
       void resolveCounterparties(queries, nextHistory.items);
+      await loadSubscriptionsInto(queries, currentAddress);
     } finally {
       setLoading(false);
     }
-  }, [address, resolveCounterparties]);
+  }, [address, resolveCounterparties, loadSubscriptionsInto]);
 
   const scheduleRefresh = useCallback(() => {
     if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
@@ -417,8 +550,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setHistory(nextHistory.items);
       setHistoryDegraded(nextHistory.degraded);
       void resolveCounterparties(queries, nextHistory.items);
+      await loadSubscriptionsInto(queries, currentAddress);
     },
-    [resolveCounterparties],
+    [resolveCounterparties, loadSubscriptionsInto],
   );
 
   const finishUnlock = useCallback(
@@ -843,6 +977,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setName(undefined);
       setGuardians(undefined);
       setPendingRecovery(undefined);
+      setSubscriptions([]);
+      setSubscriptionCharges({});
+      setSubscriptionsError(undefined);
       setPhrasePending(false);
       setRecoveryDraft(draft);
       saveRecoveryDraft(draft);
@@ -1080,6 +1217,67 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     await loadData();
   }, [loadData]);
 
+  const refreshSubscriptions = useCallback(async () => {
+    const queries = queriesRef.current;
+    const current = address;
+    if (!queries || !current) return;
+    await loadSubscriptionsInto(queries, current);
+  }, [address, loadSubscriptionsInto]);
+
+  const createSubscription = useCallback(
+    async (input: {
+      payee: string;
+      amount: string;
+      periodSeconds: number;
+      durationSeconds: number;
+      memo?: string;
+    }) => {
+      const ctx = ctxRef.current;
+      const queries = queriesRef.current;
+      if (!ctx || !queries) throw new Error("wallet is locked");
+      const raw = input.payee.trim();
+      if (!raw) throw new Error("subscriptions-payee-invalid");
+      let payee = raw;
+      if (raw.startsWith("@")) {
+        const record = await resolveRecipient(queries, raw);
+        if (!record) throw new Error("subscriptions-payee-not-found");
+        payee = addressFromBytes(record.owner);
+      } else {
+        try {
+          addressBytes(raw);
+        } catch {
+          throw new Error("subscriptions-payee-invalid");
+        }
+      }
+      const result = await createSubscriptionOnChain(ctx, {
+        ...input,
+        payee,
+      });
+      if (result.code !== 0) {
+        throw new Error(
+          result.rawLog || `create subscription failed: ${result.code}`,
+        );
+      }
+      await loadSubscriptionsInto(queries, ctx.address, { notify: false });
+      return { mandateId: result.mandateId };
+    },
+    [loadSubscriptionsInto],
+  );
+
+  const revokeSubscription = useCallback(
+    async (mandateId: string) => {
+      const ctx = ctxRef.current;
+      const queries = queriesRef.current;
+      if (!ctx || !queries) throw new Error("wallet is locked");
+      const result = await revokeSubscriptionOnChain(ctx, mandateId);
+      if (result.code !== 0) {
+        throw new Error(result.rawLog || `revoke failed: ${result.code}`);
+      }
+      await loadSubscriptionsInto(queries, ctx.address, { notify: false });
+    },
+    [loadSubscriptionsInto],
+  );
+
   const discardRecovery = useCallback(async () => {
     clearTimer();
     disconnect();
@@ -1093,6 +1291,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setName(undefined);
     setGuardians(undefined);
     setPendingRecovery(undefined);
+    setSubscriptions([]);
+    setSubscriptionCharges({});
+    setSubscriptionsError(undefined);
     setPhrasePending(false);
     setPhase("empty");
   }, [clearTimer, disconnect]);
@@ -1151,6 +1352,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const reset = useCallback(async () => {
     clearTimer();
     disconnect();
+    if (address) clearSeenCharges(address);
     await clearVault();
     setVault(undefined);
     setAddress(undefined);
@@ -1159,6 +1361,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setHistory([]);
     setNamesByAddress({});
     setGuardians(undefined);
+    setPendingRecovery(undefined);
+    setSubscriptions([]);
+    setSubscriptionCharges({});
+    setSubscriptionsError(undefined);
     namesCacheRef.current = {};
     clearRecoveryDraft();
     setRecoveryDraft(undefined);
@@ -1170,7 +1376,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage failures.
     }
-  }, [clearTimer, disconnect]);
+  }, [address, clearTimer, disconnect]);
 
   const setPrimaryDenom = useCallback((denom: string) => {
     setPrimaryDenomState(denom);
@@ -1212,6 +1418,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       namesByAddress,
       guardians,
       pendingRecovery,
+      subscriptions,
+      subscriptionCharges,
+      subscriptionsError,
       recoveryDraft,
       biometricOk,
       recoveryReady,
@@ -1251,6 +1460,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       approveRecovery,
       discardRecovery,
       cancelPendingRecovery,
+      refreshSubscriptions,
+      createSubscription,
+      revokeSubscription,
       dismissError,
     }),
     [
@@ -1265,6 +1477,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       namesByAddress,
       guardians,
       pendingRecovery,
+      subscriptions,
+      subscriptionCharges,
+      subscriptionsError,
       recoveryDraft,
       biometricOk,
       recoveryReady,
@@ -1304,6 +1519,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       approveRecovery,
       discardRecovery,
       cancelPendingRecovery,
+      refreshSubscriptions,
+      createSubscription,
+      revokeSubscription,
       dismissError,
     ],
   );
