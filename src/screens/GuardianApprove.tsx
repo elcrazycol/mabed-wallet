@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
+import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconCheck, IconWarning } from "../components/icons.tsx";
 import { Button, CopyButton } from "../components/ui.tsx";
 import { humanizeError } from "../core/errors.ts";
@@ -110,6 +111,9 @@ export function GuardianApprove() {
           </span>
           <h2 className="recovery-section-title">{t("recovery.guardianDone")}</h2>
           <p className="hint">{t("recovery.guardianSend")}</p>
+          <div className="recovery-qr recovery-qr--small">
+            <QRCodeView value={approvalLink} size={168} />
+          </div>
           <div className="recovery-link">
             <span className="recovery-link__label">{t("recovery.guardianCopy")}</span>
             <span className="recovery-link__code mono">{approvalLink}</span>

@@ -5341,6 +5341,10 @@ button.settings-row:not(:disabled):hover {
   height: auto;
 }
 
+.recovery-qr--small .qr {
+  max-width: 184px;
+}
+
 .recovery-link {
   display: flex;
   flex-direction: column;
