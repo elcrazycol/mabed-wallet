@@ -50,21 +50,21 @@ export function Subscriptions() {
     return (
       <button
         key={subscription.id}
-        className="subscription-row"
+        className="subscription-card"
         type="button"
         onClick={() => navigate(`/subscriptions/${subscription.id}`)}
       >
-        <span className="subscription-row__main">
-          <span className="subscription-row__name">{label}</span>
-          <span className="subscription-row__meta">
+        <span className="subscription-card__top">
+          <span className="subscription-card__name">{label}</span>
+          <span className="subscription-card__amount">{limit}</span>
+        </span>
+        <span className="subscription-card__bottom">
+          <span className="subscription-card__meta">
             {everyLabel(subscription.periodSeconds, t)} ·{" "}
             {isActive ? expiry : statusLabel(status, t)}
           </span>
-        </span>
-        <span className="subscription-row__end">
-          <span className="subscription-row__amount">{limit}</span>
           {next ? (
-            <span className="subscription-row__next">{next}</span>
+            <span className="subscription-card__next">{next}</span>
           ) : null}
         </span>
       </button>
@@ -73,18 +73,7 @@ export function Subscriptions() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader
-        title={t("subscriptions.title")}
-        actions={
-          <button
-            className="text-link"
-            type="button"
-            onClick={() => navigate("/subscriptions/new")}
-          >
-            {t("subscriptions.add")}
-          </button>
-        }
-      />
+      <PageHeader title={t("subscriptions.title")} />
 
       {subscriptionsError ? (
         <div className="banner banner--muted">
@@ -97,15 +86,6 @@ export function Subscriptions() {
         <EmptyState
           title={t("subscriptions.emptyTitle")}
           text={t("subscriptions.emptyText")}
-          action={
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate("/subscriptions/new")}
-            >
-              {t("subscriptions.emptyAction")}
-            </Button>
-          }
         />
       ) : (
         <>
@@ -114,7 +94,7 @@ export function Subscriptions() {
               <div className="section__head">
                 <h2 className="section__title">{t("subscriptions.active")}</h2>
               </div>
-              <div className="subscription-list">{active.map(row)}</div>
+              <div className="send-form">{active.map(row)}</div>
             </section>
           ) : null}
           {ended.length > 0 ? (
@@ -122,11 +102,20 @@ export function Subscriptions() {
               <div className="section__head">
                 <h2 className="section__title">{t("subscriptions.ended")}</h2>
               </div>
-              <div className="subscription-list">{ended.map(row)}</div>
+              <div className="send-form">{ended.map(row)}</div>
             </section>
           ) : null}
         </>
       )}
+
+      <Button
+        variant="ghost"
+        size="md"
+        className="btn--full request-create"
+        onClick={() => navigate("/subscriptions/new")}
+      >
+        {t("subscriptions.create")}
+      </Button>
     </div>
   );
 }

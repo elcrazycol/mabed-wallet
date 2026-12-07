@@ -7,7 +7,6 @@ import { Button } from "../components/ui.tsx";
 import {
   DURATION_OPTIONS,
   PERIOD_OPTIONS,
-  everyLabel,
 } from "../components/subscriptionLabels.ts";
 import { humanizeError } from "../core/errors.ts";
 import {
@@ -53,10 +52,6 @@ export function SubscriptionNew() {
         ? t("send.amountZero")
         : undefined
     : undefined;
-  const amountLabel = amountBase
-    ? formatBaseUnits(amountBase, decimals, lang)
-    : "";
-
   const create = async () => {
     setError(undefined);
     if (!payee.trim()) {
@@ -86,13 +81,6 @@ export function SubscriptionNew() {
       setBusy(false);
     }
   };
-
-  const durationOption = DURATION_OPTIONS.find(
-    (option) => option.seconds === durationSeconds,
-  );
-  const duration = durationOption
-    ? t(durationOption.key)
-    : t("subscriptions.forever");
 
   return (
     <div className="page page--narrow subscription-new">
@@ -197,36 +185,6 @@ export function SubscriptionNew() {
           />
         </label>
       </div>
-
-      <div className="subscription-summary">
-        {amountBase ? (
-          <>
-            <p>
-              {t("subscriptions.summaryLimit", {
-                amount: amountLabel,
-                symbol,
-                period: everyLabel(periodSeconds, t),
-              })}
-            </p>
-            <p>
-              {durationSeconds
-                ? t("subscriptions.summaryDuration", { duration })
-                : t("subscriptions.summaryNoExpiry")}
-            </p>
-          </>
-        ) : (
-          <p>
-            {t("subscriptions.summaryPlaceholder")}
-          </p>
-        )}
-      </div>
-
-      {error ? (
-        <div className="banner banner--error">
-          <IconWarning size={16} />
-          <span>{error}</span>
-        </div>
-      ) : null}
 
       <Button
         variant="ghost"

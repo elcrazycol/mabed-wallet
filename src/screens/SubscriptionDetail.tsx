@@ -117,27 +117,35 @@ export function SubscriptionDetail() {
 
   return (
     <div className="page page--narrow subscription-detail">
-      <header className="subscription-intro">
-        <div className="subscription-intro__top">
-          <h1 className="subscription-intro__name">{label}</h1>
+      <div className="send-form">
+        <section className="subscription-island">
+        <div className="subscription-island__head">
+          <span className="send-island__label">
+            {t("subscriptions.payee")}
+          </span>
           {!active ? (
-            <span className={`subscription-intro__status is-${status}`}>
+            <span className={`subscription-status is-${status}`}>
               {statusLabel(status, t)}
             </span>
           ) : null}
         </div>
-        <span className="subscription-intro__address mono">
+        <span className="subscription-payee">{label}</span>
+        <span className="subscription-address mono">
           {subscription.payee}
         </span>
+      </section>
 
-        <div className="subscription-intro__amount">
+      <section className="subscription-island subscription-island--amount">
+        <span className="send-island__label">
+          {t("subscriptions.amount")}
+        </span>
+        <div className="subscription-amount">
           {amount}
           <span>{subscription.symbol}</span>
         </div>
-        <div className="subscription-intro__period">
+        <span className="subscription-every">
           {everyLabel(subscription.periodSeconds, t)}
-        </div>
-
+        </span>
         {active ? (
           <>
             {spentValue > 0n ? (
@@ -145,59 +153,61 @@ export function SubscriptionDetail() {
                 <span style={{ width: `${progress}%` }} />
               </div>
             ) : null}
-            <div className="subscription-intro__spent">
+            <span className="subscription-spent">
               {t("subscriptions.spentPeriod", { amount: spentLabel })}
-            </div>
+            </span>
           </>
         ) : null}
-      </header>
+      </section>
 
-      <div className="subscription-facts">
-        {active ? (
-          <Fact label={t("subscriptions.nextCharge")} value={nextLabel} />
-        ) : null}
-        <Fact
-          label={t("subscriptions.until")}
-          value={
-            subscription.expiresAt
-              ? formatDate(
-                  new Date(subscription.expiresAt * 1000).toISOString(),
-                  lang,
-                )
-              : t("subscriptions.noExpiry")
-          }
-        />
-        <Fact label={t("subscriptions.totalSpent")} value={totalLabel} />
-        <Fact
-          label={t("subscriptions.chargeCountLabel")}
-          value={String(subscription.chargeCount)}
-        />
-        <Fact
-          label={t("subscriptions.createdAt")}
-          value={formatDate(
-            new Date(subscription.createdAt * 1000).toISOString(),
-            lang,
-          )}
-        />
-        {subscription.memo ? (
-          <Fact label={t("subscriptions.memo")} value={subscription.memo} />
-        ) : null}
-        <Fact
-          label={t("subscriptions.orderId")}
-          value={subscription.orderId}
-          mono
-        />
-      </div>
-
-      <section className="section">
-        <div className="section__head">
-          <h2 className="section__title">{t("subscriptions.chargesTitle")}</h2>
-          {subscription.chargeCount > 0 ? (
-            <span className="section__meta">{subscription.chargeCount}</span>
+      <section className="subscription-island">
+        <span className="send-island__label">
+          {t("subscriptions.details")}
+        </span>
+        <div className="subscription-facts">
+          {active ? (
+            <Fact label={t("subscriptions.nextCharge")} value={nextLabel} />
           ) : null}
+          <Fact
+            label={t("subscriptions.until")}
+            value={
+              subscription.expiresAt
+                ? formatDate(
+                    new Date(subscription.expiresAt * 1000).toISOString(),
+                    lang,
+                  )
+                : t("subscriptions.noExpiry")
+            }
+          />
+          <Fact label={t("subscriptions.totalSpent")} value={totalLabel} />
+          <Fact
+            label={t("subscriptions.chargeCountLabel")}
+            value={String(subscription.chargeCount)}
+          />
+          <Fact
+            label={t("subscriptions.createdAt")}
+            value={formatDate(
+              new Date(subscription.createdAt * 1000).toISOString(),
+              lang,
+            )}
+          />
+          {subscription.memo ? (
+            <Fact label={t("subscriptions.memo")} value={subscription.memo} />
+          ) : null}
+          <Fact
+            label={t("subscriptions.orderId")}
+            value={subscription.orderId}
+            mono
+          />
         </div>
+      </section>
+
+      <section className="subscription-island">
+        <span className="send-island__label">
+          {t("subscriptions.chargesTitle")}
+        </span>
         {charges.length === 0 ? (
-          <p className="hint">{t("subscriptions.noCharges")}</p>
+          <p className="subscription-empty">{t("subscriptions.noCharges")}</p>
         ) : (
           <div className="subscription-charges">
             {charges.map((charge) => (
@@ -210,6 +220,7 @@ export function SubscriptionDetail() {
           </div>
         )}
       </section>
+      </div>
 
       {revokable ? (
         <div className="subscription-revoke">
@@ -220,7 +231,7 @@ export function SubscriptionDetail() {
             </div>
           ) : null}
           {confirm ? (
-            <>
+            <div className="subscription-island">
               <p className="hint">{t("subscriptions.revokeConfirm")}</p>
               <div className="subscription-revoke__actions">
                 <Button
@@ -239,7 +250,7 @@ export function SubscriptionDetail() {
                   {t("subscriptions.revoke")}
                 </Button>
               </div>
-            </>
+            </div>
           ) : (
             <button
               className="text-link text-link--danger"
