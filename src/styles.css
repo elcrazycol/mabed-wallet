@@ -5617,20 +5617,11 @@ button.settings-row:not(:disabled):hover {
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition:
-    background var(--duration-fast) var(--ease-out),
-    box-shadow var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
+  transition: background var(--duration-fast) var(--ease-out);
 }
 
 .subscription-card:hover {
-  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
-  box-shadow: var(--shadow-card);
-  transform: translateY(-2px);
-}
-
-.subscription-card:active {
-  transform: translateY(0) scale(0.995);
+  background: color-mix(in srgb, var(--surface) 65%, var(--bg));
 }
 
 .subscription-card:focus-visible {
