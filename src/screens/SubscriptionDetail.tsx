@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
-import { PageHeader } from "../components/PageHeader.tsx";
-import { IconRepeat, IconWarning } from "../components/icons.tsx";
+import { IconWarning } from "../components/icons.tsx";
 import { Button, Spinner } from "../components/ui.tsx";
 import { everyLabel, statusLabel } from "../components/subscriptionLabels.ts";
 import {
@@ -43,7 +42,6 @@ export function SubscriptionDetail() {
   if (!subscription) {
     return (
       <div className="page page--narrow">
-        <PageHeader title={t("subscriptions.title")} />
         {loading ? (
           <div className="subscription-loading">
             <Spinner size={20} />
@@ -70,22 +68,22 @@ export function SubscriptionDetail() {
   const limit = BigInt(subscription.limit || "0");
   const spentValue = BigInt(spent || "0");
   const progress =
-    limit > 0n
-      ? Math.min(100, Number((spentValue * 100n) / limit))
-      : 0;
+    limit > 0n ? Math.min(100, Number((spentValue * 100n) / limit)) : 0;
   const payeeName = nameForAddress(subscription.payee);
-  const payee = payeeName ? `@${payeeName}` : shortAddress(subscription.payee);
+  const label = payeeName
+    ? `@${payeeName}`
+    : shortAddress(subscription.payee);
   const nextAt = periodEndsAt(subscription);
   const status = displayStatus(subscription);
   const active = status === "active";
   // The chain expires mandates lazily; a lapsed mandate is still revocable so
   // it can stop counting toward the owner's quota.
   const revokable = subscription.status === "active";
-  const amountLabel = `${formatBaseUnits(
+  const amount = formatBaseUnits(
     subscription.limit,
     subscription.decimals,
     lang,
-  )} ${subscription.symbol}`;
+  );
   const spentLabel = `${formatBaseUnits(
     spentValue.toString(),
     subscription.decimals,
@@ -119,100 +117,84 @@ export function SubscriptionDetail() {
 
   return (
     <div className="page page--narrow subscription-detail">
-      <PageHeader
-        title={t("subscriptions.detailTitle")}
-        actions={
-          <span
-            className={`badge ${
-              active ? "badge--active" : "badge--muted"
-            }`}
-          >
-            {statusLabel(status, t)}
-          </span>
-        }
-      />
-
-      <section className="subscription-hero">
-        <div className="subscription-hero__payee">
-          <span className="subscription-row__mark">
-            <IconRepeat size={19} />
-          </span>
-          <span>
-            <strong>
-              {payeeName ? `@${payeeName}` : subscription.payee}
-            </strong>
-            {payeeName ? (
-              <span className="mono">{subscription.payee}</span>
-            ) : null}
-          </span>
-        </div>
-        <div className="subscription-hero__amount">
-          {amountLabel}
-          <span>{everyLabel(subscription.periodSeconds, t)}</span>
-        </div>
-        {active ? (
-          <div className="subscription-progress">
-            <div className="subscription-progress__bar">
-              <span style={{ width: `${progress}%` }} />
-            </div>
-            <div className="subscription-progress__meta">
-              <span>
-                {t("subscriptions.spent")}: {spentLabel}
-              </span>
-              <span>
-                {t("subscriptions.limit")}: {amountLabel}
-              </span>
-            </div>
-          </div>
-        ) : null}
-      </section>
-
-      <section className="section section--flush">
-        <div className="subscription-facts">
-          <Fact
-            label={t("subscriptions.nextCharge")}
-            value={active ? nextLabel : "—"}
-          />
-          <Fact
-            label={t("subscriptions.until")}
-            value={
-              subscription.expiresAt
-                ? formatDate(
-                    new Date(subscription.expiresAt * 1000).toISOString(),
-                    lang,
-                  )
-                : t("subscriptions.noExpiry")
-            }
-          />
-          <Fact label={t("subscriptions.totalSpent")} value={totalLabel} />
-          <Fact
-            label={t("subscriptions.chargeCountLabel")}
-            value={String(subscription.chargeCount)}
-          />
-          <Fact
-            label={t("subscriptions.createdAt")}
-            value={formatDate(
-              new Date(subscription.createdAt * 1000).toISOString(),
-              lang,
-            )}
-          />
-          {subscription.memo ? (
-            <Fact label={t("subscriptions.memo")} value={subscription.memo} />
+      <header className="subscription-intro">
+        <div className="subscription-intro__top">
+          <h1 className="subscription-intro__name">{label}</h1>
+          {!active ? (
+            <span className={`subscription-intro__status is-${status}`}>
+              {statusLabel(status, t)}
+            </span>
           ) : null}
-          <Fact
-            label={t("subscriptions.orderId")}
-            value={subscription.orderId}
-            mono
-          />
         </div>
-      </section>
+        <span className="subscription-intro__address mono">
+          {subscription.payee}
+        </span>
+
+        <div className="subscription-intro__amount">
+          {amount}
+          <span>{subscription.symbol}</span>
+        </div>
+        <div className="subscription-intro__period">
+          {everyLabel(subscription.periodSeconds, t)}
+        </div>
+
+        {active ? (
+          <>
+            {spentValue > 0n ? (
+              <div className="subscription-progress">
+                <span style={{ width: `${progress}%` }} />
+              </div>
+            ) : null}
+            <div className="subscription-intro__spent">
+              {t("subscriptions.spentPeriod", { amount: spentLabel })}
+            </div>
+          </>
+        ) : null}
+      </header>
+
+      <div className="subscription-facts">
+        {active ? (
+          <Fact label={t("subscriptions.nextCharge")} value={nextLabel} />
+        ) : null}
+        <Fact
+          label={t("subscriptions.until")}
+          value={
+            subscription.expiresAt
+              ? formatDate(
+                  new Date(subscription.expiresAt * 1000).toISOString(),
+                  lang,
+                )
+              : t("subscriptions.noExpiry")
+          }
+        />
+        <Fact label={t("subscriptions.totalSpent")} value={totalLabel} />
+        <Fact
+          label={t("subscriptions.chargeCountLabel")}
+          value={String(subscription.chargeCount)}
+        />
+        <Fact
+          label={t("subscriptions.createdAt")}
+          value={formatDate(
+            new Date(subscription.createdAt * 1000).toISOString(),
+            lang,
+          )}
+        />
+        {subscription.memo ? (
+          <Fact label={t("subscriptions.memo")} value={subscription.memo} />
+        ) : null}
+        <Fact
+          label={t("subscriptions.orderId")}
+          value={subscription.orderId}
+          mono
+        />
+      </div>
 
       <section className="section">
         <div className="section__head">
           <h2 className="section__title">{t("subscriptions.chargesTitle")}</h2>
-          <span className="section__meta">
-            {subscription.chargeCount}
-          </span>
+          {subscription.chargeCount > 0 ? (
+            <span className="section__meta">{subscription.chargeCount}</span>
+          ) : null}
         </div>
         {charges.length === 0 ? (
           <p className="hint">{t("subscriptions.noCharges")}</p>
@@ -276,24 +258,17 @@ export function SubscriptionDetail() {
 function Fact({
   label,
   value,
-  secondary,
   mono = false,
 }: {
   label: string;
   value: string;
-  secondary?: string;
   mono?: boolean;
 }) {
   return (
     <div className="subscription-fact">
       <span className="subscription-fact__label">{label}</span>
-      <span
-        className={`subscription-fact__value ${mono ? "mono" : ""}`}
-      >
+      <span className={`subscription-fact__value ${mono ? "mono" : ""}`}>
         {value}
-        {secondary ? (
-          <span className="subscription-fact__secondary">{secondary}</span>
-        ) : null}
       </span>
     </div>
   );
@@ -308,20 +283,11 @@ function ChargeRow({
 }) {
   return (
     <div className="subscription-charge">
-      <span className="subscription-charge__mark">
-        <IconRepeat size={15} />
-      </span>
-      <span className="subscription-charge__main">
-        <span className="subscription-charge__date">
-          {formatDateTime(
-            new Date(charge.chargedAt * 1000).toISOString(),
-            lang,
-          )}
-        </span>
+      <span className="subscription-charge__date">
+        {formatDateTime(new Date(charge.chargedAt * 1000).toISOString(), lang)}
       </span>
       <span className="subscription-charge__amount">
-        −
-        {formatBaseUnits(charge.amount, charge.decimals, lang)}{" "}
+        −{formatBaseUnits(charge.amount, charge.decimals, lang)}{" "}
         {charge.symbol}
       </span>
     </div>

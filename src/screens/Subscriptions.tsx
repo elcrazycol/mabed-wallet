@@ -1,32 +1,22 @@
-import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconChevron, IconPlus, IconRefresh, IconRepeat, IconWarning } from "../components/icons.tsx";
-import { Button, EmptyState, Spinner } from "../components/ui.tsx";
-import {
-  everyLabel,
-  statusLabel,
-} from "../components/subscriptionLabels.ts";
+import { IconWarning } from "../components/icons.tsx";
+import { Button, EmptyState } from "../components/ui.tsx";
+import { everyLabel, statusLabel } from "../components/subscriptionLabels.ts";
 import {
   displayStatus,
   periodEndsAt,
   type SubscriptionView,
 } from "../core/subscriptions.ts";
-import { formatBaseUnits, formatDate } from "../core/format.ts";
+import { formatBaseUnits, formatDate, shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
 export function Subscriptions() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
-  const {
-    subscriptions,
-    subscriptionsError,
-    refreshSubscriptions,
-    nameForAddress,
-  } = useWallet();
-  const [refreshing, setRefreshing] = useState(false);
+  const { subscriptions, subscriptionsError, nameForAddress } = useWallet();
 
   const active = subscriptions.filter(
     (item) => displayStatus(item) === "active",
@@ -35,18 +25,9 @@ export function Subscriptions() {
     (item) => displayStatus(item) !== "active",
   );
 
-  const refresh = async () => {
-    setRefreshing(true);
-    try {
-      await refreshSubscriptions();
-    } finally {
-      setRefreshing(false);
-    }
-  };
-
   const row = (subscription: SubscriptionView) => {
     const name = nameForAddress(subscription.payee);
-    const label = name ? `@${name}` : subscription.payee;
+    const label = name ? `@${name}` : shortAddress(subscription.payee);
     const limit = `${formatBaseUnits(subscription.limit, subscription.decimals, lang)} ${subscription.symbol}`;
     const status = displayStatus(subscription);
     const isActive = status === "active";
@@ -73,28 +54,18 @@ export function Subscriptions() {
         type="button"
         onClick={() => navigate(`/subscriptions/${subscription.id}`)}
       >
-        <span className="subscription-row__mark">
-          <IconRepeat size={19} />
-        </span>
         <span className="subscription-row__main">
           <span className="subscription-row__name">{label}</span>
           <span className="subscription-row__meta">
-            {limit} · {everyLabel(subscription.periodSeconds, t)}
+            {everyLabel(subscription.periodSeconds, t)} ·{" "}
+            {isActive ? expiry : statusLabel(status, t)}
           </span>
-          <span className="subscription-row__meta">{expiry}</span>
         </span>
         <span className="subscription-row__end">
+          <span className="subscription-row__amount">{limit}</span>
           {next ? (
-            <span className="subscription-row__next">
-              <span>{t("subscriptions.nextShort")}</span>
-              {next}
-            </span>
-          ) : (
-            <span className="badge badge--muted">
-              {statusLabel(status, t)}
-            </span>
-          )}
-          <IconChevron size={16} />
+            <span className="subscription-row__next">{next}</span>
+          ) : null}
         </span>
       </button>
     );
@@ -105,24 +76,13 @@ export function Subscriptions() {
       <PageHeader
         title={t("subscriptions.title")}
         actions={
-          <div className="subscription-head-actions">
-            <button
-              className="activity-refresh"
-              type="button"
-              onClick={() => void refresh()}
-              aria-label={t("home.refresh")}
-            >
-              {refreshing ? <Spinner size={17} /> : <IconRefresh size={18} />}
-            </button>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate("/subscriptions/new")}
-            >
-              <IconPlus size={15} />
-              {t("subscriptions.new")}
-            </Button>
-          </div>
+          <button
+            className="text-link"
+            type="button"
+            onClick={() => navigate("/subscriptions/new")}
+          >
+            {t("subscriptions.add")}
+          </button>
         }
       />
 
