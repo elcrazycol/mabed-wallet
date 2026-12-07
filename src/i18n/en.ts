@@ -342,6 +342,8 @@ export const en = {
   "subscriptions.memoPlaceholder": "For example, the Basic plan",
   "subscriptions.title": "Subscriptions",
   "subscriptions.new": "New subscription",
+  "subscriptions.requestTitle": "Subscription request",
+  "subscriptions.requestHint": "The merchant suggested a limit and period. Review the terms and confirm.",
   "subscriptions.emptyTitle": "No subscriptions yet",
   "subscriptions.emptyText": "Allow charges up to a limit — and revoke them in one tap.",
   "subscriptions.emptyAction": "Start a subscription",

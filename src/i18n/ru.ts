@@ -340,6 +340,8 @@ export const ru = {
   "subscriptions.memoPlaceholder": "Например, тариф «Базовый»",
   "subscriptions.title": "Подписки",
   "subscriptions.new": "Новая подписка",
+  "subscriptions.requestTitle": "Запрос подписки",
+  "subscriptions.requestHint": "Магазин предложил лимит и период. Проверь условия и подтверди.",
   "subscriptions.emptyTitle": "Подписок пока нет",
   "subscriptions.emptyText": "Разрешите списания до лимита — и отзывайте их в один тап.",
   "subscriptions.emptyAction": "Оформить подписку",

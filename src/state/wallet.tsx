@@ -197,6 +197,7 @@ interface WalletValue {
     periodSeconds: number;
     durationSeconds: number;
     memo?: string;
+    orderId?: string;
   }): Promise<{ mandateId: string }>;
   revokeSubscription(mandateId: string): Promise<void>;
   dismissError(): void;
@@ -1231,6 +1232,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       periodSeconds: number;
       durationSeconds: number;
       memo?: string;
+      orderId?: string;
     }) => {
       const ctx = ctxRef.current;
       const queries = queriesRef.current;

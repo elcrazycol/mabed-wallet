@@ -55,6 +55,8 @@ export interface CreateSubscriptionInput {
   /** 0 means no expiry. */
   durationSeconds: number;
   memo?: string;
+  /** Merchant-side idempotency key from a subscription link. */
+  orderId?: string;
 }
 
 const DENOM_DECIMALS: Record<string, number> = { umbd: 6 };
@@ -193,7 +195,7 @@ export async function createSubscriptionOnChain(
   ctx: MabedContext,
   input: CreateSubscriptionInput,
 ): Promise<CreateSubscriptionResult> {
-  const orderId = newOrderId("sub");
+  const orderId = input.orderId?.trim() || newOrderId("sub");
   const expiresAt =
     input.durationSeconds > 0
       ? Math.floor(Date.now() / 1000) + input.durationSeconds

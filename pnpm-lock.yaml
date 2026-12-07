@@ -628,6 +628,7 @@ packages:
 
   '@mabed/sdk@file:../maybeblockchain/sdk-ts':
     resolution: {directory: ../maybeblockchain/sdk-ts, type: directory}
+    engines: {node: '>=18'}
 
   '@noble/ciphers@2.4.0':
     resolution: {integrity: sha512-AnjFn0Jv92laAkvMrghlFZq4qQCIN/4DxFV/eooqtC2YTjB7kBeLMS2T9KJX4Dn+ZVXLOwK0lSgqDtx9gvxtiw==}
@@ -2912,7 +2913,6 @@ snapshots:
       '@cosmjs/proto-signing': 0.39.0
       '@cosmjs/stargate': 0.39.0
       '@cosmjs/tendermint-rpc': 0.39.0
-      long: 5.3.2
       protobufjs: 7.6.6
     transitivePeerDependencies:
       - bufferutil

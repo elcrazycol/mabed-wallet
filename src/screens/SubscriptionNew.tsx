@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconWarning } from "../components/icons.tsx";
@@ -21,16 +21,31 @@ import { useWallet } from "../state/wallet.tsx";
 export function SubscriptionNew() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const { assets, createSubscription } = useWallet();
 
-  const [payee, setPayee] = useState("");
-  const [amount, setAmount] = useState("");
-  const [periodSeconds, setPeriodSeconds] = useState(PERIOD_OPTIONS[1].seconds);
+  const linkedPayee = searchParams.get("payee")?.trim() ?? "";
+  const linkedLimit = searchParams.get("limit") ?? "";
+  const linkedPeriod = Number(searchParams.get("period") ?? "");
+  const linkedOrder = searchParams.get("order")?.trim() ?? "";
+  const linkedMemo = searchParams.get("memo") ?? "";
+  const fromLink = Boolean(linkedPayee);
+  const decimalSeparator = lang === "ru" ? "," : ".";
+
+  const [payee, setPayee] = useState(linkedPayee);
+  const [amount, setAmount] = useState(() =>
+    linkedLimit.replace(".", decimalSeparator),
+  );
+  const [periodSeconds, setPeriodSeconds] = useState(() =>
+    PERIOD_OPTIONS.some((option) => option.seconds === linkedPeriod)
+      ? linkedPeriod
+      : PERIOD_OPTIONS[1].seconds,
+  );
   const [durationSeconds, setDurationSeconds] = useState(
     DURATION_OPTIONS[1].seconds,
   );
-  const [memo, setMemo] = useState("");
+  const [memo, setMemo] = useState(linkedMemo);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -70,6 +85,7 @@ export function SubscriptionNew() {
         periodSeconds,
         durationSeconds,
         memo: memo.trim() || undefined,
+        orderId: linkedOrder || undefined,
       });
       toast.show(t("subscriptions.createdToast"), "success");
       navigate(`/subscriptions/${result.mandateId}`);
@@ -85,6 +101,20 @@ export function SubscriptionNew() {
   return (
     <div className="page page--narrow subscription-new">
       <PageHeader title={t("subscriptions.new")} />
+
+      {fromLink ? (
+        <div className="send-island subscription-request">
+          <span className="send-island__label">
+            {t("subscriptions.requestTitle")}
+          </span>
+          <span className="subscription-request__name">
+            {linkedMemo || payee}
+          </span>
+          <span className="send-island__meta">
+            {t("subscriptions.requestHint")}
+          </span>
+        </div>
+      ) : null}
 
       <div className="send-form">
         <label className="send-island">

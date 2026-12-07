@@ -5765,6 +5765,20 @@ button.settings-row:not(:disabled):hover svg {
   letter-spacing: 0.02em;
 }
 
+.subscription-request {
+  gap: 4px;
+  border: 0;
+  background: color-mix(in srgb, var(--brand) 7%, var(--surface));
+}
+
+.subscription-request__name {
+  color: var(--ink);
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+
 .subscription-every {
   color: var(--ink-3);
   font-size: 12px;
