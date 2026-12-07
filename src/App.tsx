@@ -11,6 +11,9 @@ import { Import } from "./screens/Import.tsx";
 import { NeedsAccount } from "./screens/NeedsAccount.tsx";
 import { Pay } from "./screens/Pay.tsx";
 import { PhraseSetup } from "./screens/PhraseSetup.tsx";
+import { GuardianApprove } from "./screens/GuardianApprove.tsx";
+import { RecoverPending } from "./screens/RecoverPending.tsx";
+import { RecoverStart } from "./screens/RecoverStart.tsx";
 import { People } from "./screens/People.tsx";
 import { Receive } from "./screens/Receive.tsx";
 import { Recovery } from "./screens/Recovery.tsx";
@@ -32,11 +35,13 @@ export default function App() {
         <Routes>
           <Route path="/create" element={<Create />} />
           <Route path="/import" element={<Import />} />
+          <Route path="/recover" element={<RecoverStart />} />
           <Route path="*" element={<Welcome />} />
         </Routes>
       ) : null}
       {phase === "locked" ? <Unlock /> : null}
       {phase === "needs_account" ? <NeedsAccount /> : null}
+      {phase === "recovering" ? <RecoverPending /> : null}
       {phase === "unlocked" && phrasePending ? <PhraseSetup /> : null}
       {phase === "unlocked" && !phrasePending ? (
         <Routes>
@@ -49,9 +54,10 @@ export default function App() {
             <Route path="pay/:intentId" element={<Pay />} />
             <Route path="people" element={<People />} />
             <Route path="activity" element={<Activity />} />
+            <Route path="guardian" element={<GuardianApprove />} />
             <Route path="settings" element={<Settings />} />
             <Route path="settings/recovery" element={<Recovery />} />
-          <Route path="settings/guardians" element={<Guardians />} />
+            <Route path="settings/guardians" element={<Guardians />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

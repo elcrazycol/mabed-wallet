@@ -15,7 +15,7 @@ import {
   IconWarning,
 } from "../components/icons.tsx";
 import { Button, EmptyState } from "../components/ui.tsx";
-import { formatBaseUnits } from "../core/format.ts";
+import { formatBaseUnits, formatDateTime } from "../core/format.ts";
 import type { HistoryItem } from "../core/history.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
@@ -39,7 +39,10 @@ export function Home() {
     history,
     historyDegraded,
     recoveryReady,
+    pendingRecovery,
+    cancelPendingRecovery,
   } = useWallet();
+  const [cancelling, setCancelling] = useState(false);
 
   const recent = history.slice(0, 6);
   const notice = !name
@@ -107,6 +110,40 @@ export function Home() {
           <span>{t("activity.title")}</span>
         </button>
       </nav>
+
+      {pendingRecovery ? (
+        <div className="notice notice--alert">
+          <span className="notice__icon">
+            <IconWarning size={19} />
+          </span>
+          <span className="notice__text">
+            <strong>{t("recovery.pendingTitle")}</strong>
+            <span>
+              {t("recovery.pendingText", {
+                date: formatDateTime(
+                  new Date(pendingRecovery.executeAfter * 1000).toISOString(),
+                  lang,
+                ),
+              })}
+            </span>
+          </span>
+          <button
+            className="notice__action"
+            disabled={cancelling}
+            onClick={async () => {
+              setCancelling(true);
+              try {
+                await cancelPendingRecovery();
+              } finally {
+                setCancelling(false);
+              }
+            }}
+          >
+            {t("recovery.pendingCancel")}
+            <IconChevron size={15} />
+          </button>
+        </div>
+      ) : null}
 
       {notice ? (
         <button className="notice" onClick={() => navigate(notice.to)}>

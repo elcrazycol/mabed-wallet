@@ -10,6 +10,8 @@ const DEVICE_SECRET_KEY = "device-secret";
 export interface VaultRecord {
   version: 1;
   address: string;
+  /** Address to sign as when it differs from the mnemonic's derived address. */
+  signingAddress?: string;
   displayName?: string;
   credentialId: string;
   ciphertext: string;
@@ -124,6 +126,7 @@ export async function sealVault(
   address: string,
   credentialId: string,
   displayName?: string,
+  signingAddress?: string,
 ): Promise<VaultRecord> {
   const secret = await deviceSecret();
   const key = await aesKey(secret);
@@ -137,6 +140,7 @@ export async function sealVault(
   const record: VaultRecord = {
     version: 1,
     address,
+    signingAddress,
     displayName,
     credentialId,
     ciphertext: bytesToBase64(new Uint8Array(ciphertext)),

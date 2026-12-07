@@ -9,10 +9,19 @@ import {
   type ReactNode,
 } from "react";
 import {
+  addressFromMnemonic,
+  addressFromPubkey,
   cancelIntent,
+  cancelRecovery as sdkCancelRecovery,
+  connectMabedQueries,
   createAccount,
+  executeRecovery as sdkExecuteRecovery,
+  initiateRecovery as sdkInitiateRecovery,
+  pubkeyFromMnemonic,
   refundIntent,
   settleIntent,
+  signRecoveryApproval as sdkSignRecoveryApproval,
+  verifyRecoveryApproval,
   type IndexerClient,
   type MabedContext,
   type MabedQueries,
@@ -27,6 +36,8 @@ import {
   loadAssets,
   loadGuardianPolicy,
   loadIntent,
+  loadPendingRecovery,
+  loadRecoveryTarget,
   loadName,
   lookupGuardian,
   resolveRecipient,
@@ -41,9 +52,21 @@ import {
   type CreatedRequest,
   type GuardianPolicyView,
   type GuardianView,
+  type RecoveryTarget,
 } from "../core/chain.ts";
+import { bytesToBase64Url, base64UrlToBytes, randomBytes } from "../core/base64.ts";
 import { config, STORAGE_KEYS } from "../core/config.ts";
 import { loadHistory, type HistoryItem } from "../core/history.ts";
+import {
+  clearRecoveryDraft,
+  loadRecoveryDraft,
+  parseRecoveryApprovalInput,
+  requestFromDraft,
+  saveRecoveryDraft,
+  type RecoveryApproval,
+  type RecoveryDraft,
+  type RecoveryRequest,
+} from "../core/recovery.ts";
 import {
   clearVault,
   downloadRecoveryFile,
@@ -51,6 +74,7 @@ import {
   makeRecoveryFile,
   openVault,
   readRecoveryFile,
+  saveVault,
   sealVault,
   type RecoveryFile,
   type VaultRecord,
@@ -66,6 +90,7 @@ export type WalletPhase =
   | "empty"
   | "locked"
   | "needs_account"
+  | "recovering"
   | "unlocked";
 
 export interface CreateProgress {
@@ -88,6 +113,8 @@ interface WalletValue {
   historyDegraded: boolean;
   namesByAddress: Record<string, string>;
   guardians?: GuardianPolicyView;
+  pendingRecovery?: { executeAfter: number };
+  recoveryDraft?: RecoveryDraft;
   biometricOk: boolean;
   recoveryReady: boolean;
   phrasePending: boolean;
@@ -135,6 +162,14 @@ interface WalletValue {
   saveGuardians(policy: GuardianPolicyView): Promise<void>;
   readPendingPhrase(): string;
   acknowledgePhrase(): void;
+  lookupRecoveryTarget(input: string): Promise<RecoveryTarget | undefined>;
+  startRecovery(target: RecoveryTarget): Promise<RecoveryDraft>;
+  addRecoveryApproval(code: string): Promise<RecoveryDraft>;
+  submitRecovery(): Promise<RecoveryDraft>;
+  executeRecoveryNow(): Promise<void>;
+  approveRecovery(request: RecoveryRequest): Promise<RecoveryApproval>;
+  discardRecovery(): Promise<void>;
+  cancelPendingRecovery(): Promise<void>;
   dismissError(): void;
 }
 
@@ -171,6 +206,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [historyDegraded, setHistoryDegraded] = useState(false);
   const [namesByAddress, setNamesByAddress] = useState<Record<string, string>>({});
   const [guardians, setGuardians] = useState<GuardianPolicyView>();
+  const [pendingRecovery, setPendingRecovery] = useState<{
+    executeAfter: number;
+  }>();
+  const [recoveryDraft, setRecoveryDraft] = useState<RecoveryDraft>();
   const [biometricOk, setBiometricOk] = useState(false);
   const [recoveryReady, setRecoveryReady] = useState(
     () => readStorage(STORAGE_KEYS.recoveryReady) === "1",
@@ -246,6 +285,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setHistory([]);
     setNamesByAddress({});
     setGuardians(undefined);
+    setPendingRecovery(undefined);
     setName(undefined);
     setPhase(vault ? "locked" : "empty");
   }, [clearTimer, disconnect, vault]);
@@ -284,14 +324,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     if (!queries || !currentAddress) return;
     setLoading(true);
     try {
-      const [nextAssets, nextName, nextGuardians] = await Promise.all([
-        loadAssets(queries, currentAddress),
-        loadName(queries, currentAddress),
-        loadGuardianPolicy(queries, currentAddress),
-      ]);
+      const [nextAssets, nextName, nextGuardians, nextPending] =
+        await Promise.all([
+          loadAssets(queries, currentAddress),
+          loadName(queries, currentAddress),
+          loadGuardianPolicy(queries, currentAddress),
+          loadPendingRecovery(queries, currentAddress),
+        ]);
       setAssets(nextAssets);
       setName(nextName);
       setGuardians(nextGuardians);
+      setPendingRecovery(
+        nextPending
+          ? { executeAfter: Number(nextPending.executeAfter) }
+          : undefined,
+      );
       const indexer = indexerRef.current ?? makeIndexer();
       indexerRef.current = indexer;
       const nextHistory = await loadHistory(indexer, currentAddress);
@@ -316,7 +363,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [clearTimer, lock]);
 
   useEffect(() => {
-    if (phase !== "unlocked") return;
+    if (phase !== "unlocked" && phase !== "recovering") return;
     startAutoLock();
     const reset = () => startAutoLock();
     window.addEventListener("pointerdown", reset);
@@ -349,14 +396,21 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const loadDataWith = useCallback(
     async (queries: MabedQueries, currentAddress: string) => {
-      const [nextAssets, nextName, nextGuardians] = await Promise.all([
-        loadAssets(queries, currentAddress),
-        loadName(queries, currentAddress),
-        loadGuardianPolicy(queries, currentAddress),
-      ]);
+      const [nextAssets, nextName, nextGuardians, nextPending] =
+        await Promise.all([
+          loadAssets(queries, currentAddress),
+          loadName(queries, currentAddress),
+          loadGuardianPolicy(queries, currentAddress),
+          loadPendingRecovery(queries, currentAddress),
+        ]);
       setAssets(nextAssets);
       setName(nextName);
       setGuardians(nextGuardians);
+      setPendingRecovery(
+        nextPending
+          ? { executeAfter: Number(nextPending.executeAfter) }
+          : undefined,
+      );
       const indexer = indexerRef.current ?? makeIndexer();
       indexerRef.current = indexer;
       const nextHistory = await loadHistory(indexer, currentAddress);
@@ -378,6 +432,35 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       mnemonicRef.current = mnemonic;
       setAddress(connection.ctx.address);
       if (record) setVault(record);
+      const draft = loadRecoveryDraft();
+      if (draft && draft.newAddress === connection.ctx.address) {
+        let nextDraft = draft;
+        if (!draft.executeAfter) {
+          const pending = await loadPendingRecovery(
+            connection.queries,
+            draft.account,
+          );
+          if (
+            pending &&
+            bytesToBase64Url(pending.newPubkey) === draft.newPubkey
+          ) {
+            nextDraft = {
+              ...draft,
+              executeAfter: Number(pending.executeAfter),
+            };
+            saveRecoveryDraft(nextDraft);
+          }
+        }
+        setRecoveryDraft(nextDraft);
+        setAssets([]);
+        setHistory([]);
+        setName(undefined);
+        setGuardians(undefined);
+        setPendingRecovery(undefined);
+        setPhrasePending(false);
+        setPhase("recovering");
+        return;
+      }
       const seen = readStorage(phraseSeenKey(connection.ctx.address));
       if (seen === "0") {
         setPhrasePending(true);
@@ -415,8 +498,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
       const mnemonic = await openVault(record);
-      const connection = await connectWallet(mnemonic);
-      if (connection.ctx.address !== record.address) {
+      const connection = await connectWallet(mnemonic, record.signingAddress);
+      if (connection.ctx.address !== (record.signingAddress ?? record.address)) {
         connection.ctx.client.disconnect();
         connection.queries.disconnect();
         throw new Error("vault address mismatch");
@@ -464,6 +547,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       options?: { displayName?: string; name?: string },
     ) => {
       setError(undefined);
+      clearRecoveryDraft();
+      setRecoveryDraft(undefined);
       onProgress({ key: true });
       const mnemonic = newMnemonic();
       const connection = await connectWallet(mnemonic);
@@ -700,6 +785,318 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setPhrasePending(false);
   }, [address]);
 
+  const lookupRecoveryTarget = useCallback(async (input: string) => {
+    const queries = await connectMabedQueries(config.rpc);
+    try {
+      return await loadRecoveryTarget(queries, input);
+    } finally {
+      queries.disconnect();
+    }
+  }, []);
+
+  const startRecovery = useCallback(
+    async (target: RecoveryTarget) => {
+      if (vault) throw new Error("wallet already exists");
+      setError(undefined);
+      const mnemonic = newMnemonic();
+      const connection = await connectWallet(mnemonic);
+      let credentialId = "";
+      try {
+        if (await biometricAvailable()) {
+          credentialId = await registerBiometric("Mabed Wallet");
+          setBiometricOk(true);
+        } else if (!config.insecureUnlock) {
+          throw new Error("biometrics unavailable");
+        }
+      } catch (cause) {
+        connection.ctx.client.disconnect();
+        connection.queries.disconnect();
+        throw cause;
+      }
+      const pubkey = await pubkeyFromMnemonic(mnemonic);
+      const record = await sealVault(
+        mnemonic,
+        connection.ctx.address,
+        credentialId,
+        "Mabed Wallet",
+      );
+      const draft: RecoveryDraft = {
+        v: 1,
+        account: target.address,
+        accountLabel: target.label,
+        newAddress: connection.ctx.address,
+        newPubkey: bytesToBase64Url(pubkey),
+        recoveryId: bytesToBase64Url(randomBytes(24)),
+        threshold: target.threshold,
+        timelockSeconds: target.timelockSeconds,
+        guardians: target.guardians.map((guardian) => guardian.address),
+        approvals: [],
+        createdAt: new Date().toISOString(),
+      };
+      ctxRef.current = connection.ctx;
+      queriesRef.current = connection.queries;
+      mnemonicRef.current = mnemonic;
+      setVault(record);
+      setAddress(connection.ctx.address);
+      setAssets([]);
+      setHistory([]);
+      setName(undefined);
+      setGuardians(undefined);
+      setPendingRecovery(undefined);
+      setPhrasePending(false);
+      setRecoveryDraft(draft);
+      saveRecoveryDraft(draft);
+      setPhase("recovering");
+      return draft;
+    },
+    [vault],
+  );
+
+  const addRecoveryApproval = useCallback(
+    async (code: string) => {
+      const draft = recoveryDraft;
+      if (!draft) throw new Error("recovery-not-started");
+      const approval = parseRecoveryApprovalInput(code);
+      if (!approval) throw new Error("recovery-invalid-approval");
+      const request = approval.request;
+      if (
+        request.account !== draft.account ||
+        request.newPubkey !== draft.newPubkey ||
+        request.recoveryId !== draft.recoveryId
+      ) {
+        throw new Error("recovery-approval-mismatch");
+      }
+      const newPubkey = base64UrlToBytes(draft.newPubkey);
+      const recoveryId = base64UrlToBytes(draft.recoveryId);
+      const guardianPubkey = base64UrlToBytes(approval.guardianPubkey);
+      const signature = base64UrlToBytes(approval.signature);
+      if (
+        !verifyRecoveryApproval(draft.account, newPubkey, recoveryId, {
+          guardianPubkey,
+          signature,
+        })
+      ) {
+        throw new Error("recovery-bad-signature");
+      }
+      const guardian = addressFromPubkey(guardianPubkey);
+      if (
+        approval.guardian !== guardian ||
+        !draft.guardians.includes(guardian)
+      ) {
+        throw new Error("recovery-unknown-guardian");
+      }
+      if (draft.approvals.some((item) => item.guardian === guardian)) {
+        throw new Error("recovery-duplicate-approval");
+      }
+      const next: RecoveryDraft = {
+        ...draft,
+        approvals: [
+          ...draft.approvals,
+          { ...approval, guardian, guardianPubkey: bytesToBase64Url(guardianPubkey) },
+        ],
+      };
+      setRecoveryDraft(next);
+      saveRecoveryDraft(next);
+      return next;
+    },
+    [recoveryDraft],
+  );
+
+  // The recovering device pays recovery fees from its freshly created key. The
+  // key has no protocol account yet, so the first transaction needs funding and
+  // account creation before it can be admitted by the ante handler.
+  const ensureRecoveryPayer = useCallback(
+    async (queries: MabedQueries, ctx: MabedContext, newAddress: string) => {
+      if (!(await accountExists(queries, newAddress))) {
+        if (!config.faucetEnabled) throw new Error("recovery-needs-funds");
+        const faucet = await requestFaucet(newAddress);
+        if (faucet.tx_hash) {
+          const { waitForTx } = await import("@mabed/sdk");
+          await waitForTx(ctx.client, faucet.tx_hash);
+        }
+        const created = await createAccount(ctx);
+        if (created.code !== 0) {
+          throw new Error(created.rawLog || `account creation failed: ${created.code}`);
+        }
+        return;
+      }
+      const balances = await queries.bank.allBalances(newAddress);
+      const enough = balances.some(
+        (coin) => coin.denom === "umbd" && BigInt(coin.amount) >= 1000n,
+      );
+      if (enough) return;
+      if (!config.faucetEnabled) throw new Error("recovery-needs-funds");
+      const faucet = await requestFaucet(newAddress);
+      if (faucet.tx_hash) {
+        const { waitForTx } = await import("@mabed/sdk");
+        await waitForTx(ctx.client, faucet.tx_hash);
+      }
+    },
+    [],
+  );
+
+  const waitForPendingRecovery = useCallback(
+    async (queries: MabedQueries, account: string) => {
+      for (let attempt = 0; attempt < 8; attempt += 1) {
+        const pending = await loadPendingRecovery(queries, account);
+        if (pending) return pending;
+        await new Promise((resolve) => window.setTimeout(resolve, 750));
+      }
+      return undefined;
+    },
+    [],
+  );
+
+  const submitRecovery = useCallback(async () => {
+    const draft = recoveryDraft;
+    const ctx = ctxRef.current;
+    const queries = queriesRef.current;
+    if (!draft || !ctx || !queries) throw new Error("wallet is locked");
+    if (draft.approvals.length < draft.threshold) {
+      throw new Error("recovery-not-enough-approvals");
+    }
+    setError(undefined);
+    await ensureRecoveryPayer(queries, ctx, draft.newAddress);
+    const response = await sdkInitiateRecovery(ctx, {
+      account: draft.account,
+      newPubkey: base64UrlToBytes(draft.newPubkey),
+      recoveryId: base64UrlToBytes(draft.recoveryId),
+      approvals: draft.approvals.map((approval) => ({
+        guardianPubkey: base64UrlToBytes(approval.guardianPubkey),
+        signature: base64UrlToBytes(approval.signature),
+      })),
+    });
+    if (response.code !== 0) {
+      throw new Error(response.rawLog || `recovery failed: ${response.code}`);
+    }
+    const pending = await waitForPendingRecovery(queries, draft.account);
+    const next: RecoveryDraft = {
+      ...draft,
+      executeAfter:
+        (pending ? Number(pending.executeAfter) : undefined) ??
+        Math.floor(Date.now() / 1000 + (draft.timelockSeconds ?? 3600) + 5),
+    };
+    setRecoveryDraft(next);
+    saveRecoveryDraft(next);
+    return next;
+  }, [ensureRecoveryPayer, recoveryDraft, waitForPendingRecovery]);
+
+  const executeRecoveryNow = useCallback(async () => {
+    const draft = recoveryDraft;
+    const ctx = ctxRef.current;
+    const queries = queriesRef.current;
+    const mnemonic = mnemonicRef.current;
+    const record = vault ?? (await loadVault());
+    if (!draft || !ctx || !queries || !mnemonic || !record) {
+      throw new Error("wallet is locked");
+    }
+    if (!draft.executeAfter || Date.now() / 1000 < draft.executeAfter) {
+      throw new Error("recovery-timelock");
+    }
+    await ensureRecoveryPayer(queries, ctx, draft.newAddress);
+    const response = await sdkExecuteRecovery(ctx, draft.account);
+    if (response.code !== 0) {
+      throw new Error(response.rawLog || `recovery failed: ${response.code}`);
+    }
+    // The temporary payer account keeps whatever the faucet supplied. Move the
+    // remainder to the recovered account so nothing is stranded on a key the
+    // wallet no longer uses.
+    try {
+      const balances = await queries.bank.allBalances(draft.newAddress);
+      const umbd = balances.find((coin) => coin.denom === "umbd");
+      const leftover = umbd ? BigInt(umbd.amount) : 0n;
+      if (leftover > 2000n) {
+        await sendTransfer(ctx, {
+          to: draft.account,
+          amount: (leftover - 1000n).toString(),
+          denom: "umbd",
+        });
+      }
+    } catch {
+      // A failed sweep must not block recovery; the key is still rotated.
+    }
+    const nextRecord: VaultRecord = {
+      ...record,
+      address: draft.account,
+      signingAddress: draft.account,
+      updatedAt: new Date().toISOString(),
+    };
+    await saveVault(nextRecord);
+    ctx.client.disconnect();
+    queries.disconnect();
+    const connection = await connectWallet(mnemonic, draft.account);
+    ctxRef.current = connection.ctx;
+    queriesRef.current = connection.queries;
+    setVault(nextRecord);
+    setAddress(draft.account);
+    setGuardians(undefined);
+    setPendingRecovery(undefined);
+    setName(undefined);
+    clearRecoveryDraft();
+    setRecoveryDraft(undefined);
+    setPhase("unlocked");
+    await loadDataWith(connection.queries, draft.account);
+  }, [ensureRecoveryPayer, loadDataWith, recoveryDraft, vault]);
+
+  const approveRecovery = useCallback(
+    async (request: RecoveryRequest) => {
+      const mnemonic = mnemonicRef.current;
+      const current = address;
+      const record = vault;
+      if (!mnemonic || !current) throw new Error("wallet is locked");
+      if (!request.guardians.includes(current)) {
+        throw new Error("recovery-not-a-guardian");
+      }
+      if (record?.credentialId) {
+        await assertBiometric(record.credentialId);
+      } else if (!config.insecureUnlock) {
+        throw new Error("passkey is not configured");
+      }
+      const approval = await sdkSignRecoveryApproval(
+        mnemonic,
+        request.account,
+        base64UrlToBytes(request.newPubkey),
+        base64UrlToBytes(request.recoveryId),
+      );
+      return {
+        v: 1 as const,
+        request,
+        guardian: current,
+        guardianPubkey: bytesToBase64Url(approval.guardianPubkey),
+        signature: bytesToBase64Url(approval.signature),
+      };
+    },
+    [address, vault],
+  );
+
+  const cancelPendingRecovery = useCallback(async () => {
+    const ctx = ctxRef.current;
+    if (!ctx) throw new Error("wallet is locked");
+    const response = await sdkCancelRecovery(ctx, ctx.address);
+    if (response.code !== 0) {
+      throw new Error(response.rawLog || `cancel recovery failed: ${response.code}`);
+    }
+    setPendingRecovery(undefined);
+    await loadData();
+  }, [loadData]);
+
+  const discardRecovery = useCallback(async () => {
+    clearTimer();
+    disconnect();
+    clearRecoveryDraft();
+    await clearVault();
+    setRecoveryDraft(undefined);
+    setVault(undefined);
+    setAddress(undefined);
+    setAssets([]);
+    setHistory([]);
+    setName(undefined);
+    setGuardians(undefined);
+    setPendingRecovery(undefined);
+    setPhrasePending(false);
+    setPhase("empty");
+  }, [clearTimer, disconnect]);
+
   const makeRecovery = useCallback(
     async (passphrase: string) => {
       const mnemonic = mnemonicRef.current;
@@ -716,8 +1113,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const importRecovery = useCallback(
     async (file: RecoveryFile, passphrase: string) => {
       setError(undefined);
+      clearRecoveryDraft();
+      setRecoveryDraft(undefined);
       const mnemonic = await readRecoveryFile(file, passphrase);
-      const connection = await connectWallet(mnemonic);
+      const derived = await addressFromMnemonic(mnemonic);
+      const signingAddress = derived === file.address ? undefined : file.address;
+      const connection = await connectWallet(mnemonic, signingAddress);
       if (connection.ctx.address !== file.address) {
         connection.ctx.client.disconnect();
         connection.queries.disconnect();
@@ -736,6 +1137,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         mnemonic,
         connection.ctx.address,
         credentialId,
+        undefined,
+        signingAddress,
       );
       setVault(record);
       await finishUnlock(mnemonic, connection, record);
@@ -757,6 +1160,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setNamesByAddress({});
     setGuardians(undefined);
     namesCacheRef.current = {};
+    clearRecoveryDraft();
+    setRecoveryDraft(undefined);
     setPhrasePending(false);
     setPhase("empty");
     setRecoveryReady(false);
@@ -806,6 +1211,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       historyDegraded,
       namesByAddress,
       guardians,
+      pendingRecovery,
+      recoveryDraft,
       biometricOk,
       recoveryReady,
       phrasePending,
@@ -836,6 +1243,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       saveGuardians,
       readPendingPhrase,
       acknowledgePhrase,
+      lookupRecoveryTarget,
+      startRecovery,
+      addRecoveryApproval,
+      submitRecovery,
+      executeRecoveryNow,
+      approveRecovery,
+      discardRecovery,
+      cancelPendingRecovery,
       dismissError,
     }),
     [
@@ -849,6 +1264,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       historyDegraded,
       namesByAddress,
       guardians,
+      pendingRecovery,
+      recoveryDraft,
       biometricOk,
       recoveryReady,
       phrasePending,
@@ -879,6 +1296,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       saveGuardians,
       readPendingPhrase,
       acknowledgePhrase,
+      lookupRecoveryTarget,
+      startRecovery,
+      addRecoveryApproval,
+      submitRecovery,
+      executeRecoveryNow,
+      approveRecovery,
+      discardRecovery,
+      cancelPendingRecovery,
       dismissError,
     ],
   );

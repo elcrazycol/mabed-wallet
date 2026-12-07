@@ -33,6 +33,12 @@ export function Welcome() {
           >
             {t("welcome.import")}
           </button>
+          <button
+            className="welcome-link"
+            onClick={() => navigate("/recover")}
+          >
+            {t("welcome.guardianRecovery")}
+          </button>
         </div>
 
         <p className="welcome-note">{t("welcome.note")}</p>

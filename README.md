@@ -10,13 +10,13 @@ consensus, accounts, assets and names; the wallet owns the consumer experience.
 It consumes `@mabed/sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
-  guardian policy, recovery-file checks and the one-time 24-word phrase reveal
-  are in; approval links for guardian recovery are next.
+  guardian policy, recovery-file checks, the one-time 24-word phrase reveal and
+  guardian recovery with signed approval links are in.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
-- **Next:** guardian recovery approval links, real P-256 passkey signatures
-  (Phase 6), subscriptions, the reference shop, and a native Android app.
+- **Next:** real P-256 passkey signatures (Phase 6), subscriptions, the
+  reference shop, and a native Android app.
 
 ## Run it
 
@@ -109,6 +109,7 @@ src/
     chain.ts        SDK connection, balances, names, payments
     history.ts      indexer projections and module-transfer filtering
     links.ts        mbd: URIs, web links, QR/share helpers
+    recovery.ts     guardian request/approval/draft encoding
     base64.ts       byte/base64url helpers
   state/
     wallet.tsx      phase machine, vault unlock, balances, actions
@@ -117,7 +118,8 @@ src/
     toast.tsx       transient messages
   i18n/             ru/en dictionaries, typed keys
   components/       layout, buttons, fields, modal, rows, icons, QR
-  screens/          onboarding, home, send, receive, request, pay, people, ...
+  screens/          onboarding, home, send, receive, request, pay, people,
+                    guardian approval, recovery start/wait, ...
 ```
 
 The `core/` layer does not import React. The UI talks to the wallet state, and
@@ -139,8 +141,10 @@ This is a **non-custodial local wallet**, not a server account.
 - XSS in the wallet origin can act inside an unlocked session. A production
   deployment needs a strict CSP, dependency review and a hardware-backed
   Android keystore later.
-- Losing the device without a recovery file means losing access. The UI keeps a
-  recovery banner until a file is created.
+- Losing the device without a recovery file is survivable if guardians are set:
+  the new device asks them to sign the new key, and the old device can cancel a
+  pending recovery from the wallet banner.
+- The UI still keeps a recovery banner until a file is created.
 - The indexer is not trusted for balances or names: balances come from RPC and
   names resolve on-chain. History is a convenience and is marked degraded when
   the indexer is unavailable.
@@ -148,6 +152,26 @@ This is a **non-custodial local wallet**, not a server account.
 Real passkeys that sign transactions directly require the P-256 verifier from
 Phase 6. This wallet is structured so the signing layer can be swapped without
 rewriting the screens.
+
+## Recovery with trusted people
+
+1. On the new device: **Recover with trusted people**, enter the lost account's
+   `@name` or address. The wallet creates a new key locally and shows a request
+   link/QR.
+2. Each guardian opens the link (or pastes the request code) in their own
+   wallet, checks the old account and the new address, and signs. They send the
+   approval link back.
+3. The new device pastes the approvals. Every signature, the guardian list and
+   the threshold are checked locally before the request is sent on-chain.
+4. The account enters a timelock. The old device shows a warning with the
+   execution time and can cancel while it still controls the key.
+5. After the timelock the new device finishes the recovery. The address, name,
+   balances and history stay; the key changes and the vault now signs as the
+   account with the rotated key.
+
+Request and approval payloads are Base64URL JSON in web links; the protocol
+side is documented in ADR-012 in the chain repository. Camera scanning is not
+implemented, so approvals are copied as links or codes.
 
 The 24-word phrase is the key itself. It is shown once, right after the account
 is created, behind two explicit warnings, and only after the user confirms the

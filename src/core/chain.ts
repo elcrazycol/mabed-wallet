@@ -43,9 +43,12 @@ export function newMnemonic(): string {
   return Bip39.encode(randomBytes(32)).toString();
 }
 
-export async function connectWallet(mnemonic: string): Promise<WalletConnection> {
+export async function connectWallet(
+  mnemonic: string,
+  signingAddress?: string,
+): Promise<WalletConnection> {
   const [ctx, queries] = await Promise.all([
-    connectMabed({ rpc: config.rpc, mnemonic }),
+    connectMabed({ rpc: config.rpc, mnemonic, signingAddress }),
     connectMabedQueries(config.rpc),
   ]);
   return { ctx, queries };
@@ -195,6 +198,69 @@ export async function saveGuardianPolicy(
     throw new Error(
       response.rawLog || `guardians failed with code ${response.code}`,
     );
+  }
+}
+
+export interface RecoveryTarget {
+  address: string;
+  label?: string;
+  guardians: GuardianView[];
+  threshold: number;
+  timelockSeconds: number;
+}
+
+/** Resolves an address or @name and reads its on-chain recovery policy. */
+export async function loadRecoveryTarget(
+  queries: MabedQueries,
+  input: string,
+): Promise<RecoveryTarget | undefined> {
+  const value = input.trim();
+  if (!value) return undefined;
+  let address = value;
+  let label: string | undefined;
+  if (value.startsWith("@")) {
+    const record = await resolveName(queries, value.slice(1));
+    if (!record) return undefined;
+    address = addressFromBytes(record.owner);
+    label = `@${record.name}`;
+  }
+  try {
+    addressToBytes(address);
+  } catch {
+    return undefined;
+  }
+  const response = await queries.accounts.Account({
+    address: addressToBytes(address),
+  });
+  const account = response.account;
+  if (!account || account.status !== 1) return undefined;
+  const policy = account.guardians;
+  if (!policy || policy.keys.length === 0 || policy.threshold === 0) {
+    return undefined;
+  }
+  return {
+    address,
+    label,
+    guardians: policy.keys.map((pubkey) => ({
+      pubkey,
+      address: addressFromPubkey(pubkey),
+    })),
+    threshold: policy.threshold,
+    timelockSeconds: policy.timelockSeconds,
+  };
+}
+
+export async function loadPendingRecovery(
+  queries: MabedQueries,
+  address: string,
+) {
+  try {
+    const response = await queries.accounts.PendingRecovery({
+      address: addressToBytes(address),
+    });
+    return response.request;
+  } catch {
+    return undefined;
   }
 }
 

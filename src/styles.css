@@ -5240,3 +5240,359 @@ button.settings-row:not(:disabled):hover {
 .pay-refund {
   align-self: center;
 }
+
+/* Recovery with trusted people */
+.recovery-flow {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  padding: calc(18px + env(safe-area-inset-top)) 20px
+    calc(24px + env(safe-area-inset-bottom));
+  overflow-y: auto;
+  background:
+    radial-gradient(
+      120% 62% at 15% 0%,
+      color-mix(in srgb, var(--brand-soft) 60%, transparent),
+      transparent 70%
+    ),
+    var(--bg);
+}
+
+.recovery-flow__inner {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.recovery-flow__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+}
+
+.recovery-flow__brand {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.recovery-flow__brand img {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+.recovery-flow__step {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recovery-flow__title {
+  margin-top: 8px;
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  line-height: 1.08;
+}
+
+.recovery-flow__lead {
+  color: var(--ink-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.recovery-section-title {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.recovery-qr {
+  display: grid;
+  place-items: center;
+  padding: 4px 0;
+}
+
+.recovery-qr .qr {
+  width: 100%;
+  max-width: 220px;
+  padding: 10px;
+  border: 0;
+  border-radius: 26px;
+}
+
+.recovery-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.recovery-link {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 11px 13px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+}
+
+.recovery-link__label {
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.recovery-link__code {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.recovery-actions-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.recovery-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.recovery-progress__bar {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface-muted) 65%, var(--bg));
+}
+
+.recovery-progress__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--brand);
+  transition: width 220ms var(--ease-out);
+}
+
+.recovery-approvals {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recovery-approval {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+
+.recovery-approval svg {
+  color: var(--positive);
+}
+
+.recovery-input {
+  width: 100%;
+  min-height: 46px;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 12px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.recovery-input::placeholder {
+  color: var(--ink-3);
+}
+
+.recovery-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--negative-soft);
+  color: var(--negative);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.recovery-confirm > div {
+  display: flex;
+  gap: 14px;
+}
+
+.recovery-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--positive-soft) 55%, var(--surface));
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.recovery-status strong {
+  display: block;
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.recovery-status p {
+  margin-top: 3px;
+}
+
+.recovery-status__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--positive-soft);
+  color: var(--positive);
+}
+
+.recovery-target {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+}
+
+.recovery-target__label {
+  margin-top: 5px;
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.recovery-target__label:first-child {
+  margin-top: 0;
+}
+
+.recovery-target strong {
+  font-size: 15px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.recovery-target .mono {
+  color: var(--ink-3);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.recovery-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.recovery-check input {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  accent-color: var(--brand);
+}
+
+.recovery-approval-result {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.notice--alert {
+  background: color-mix(in srgb, var(--negative-soft) 72%, var(--surface));
+}
+
+.notice--alert .notice__icon {
+  background: transparent;
+  color: var(--negative);
+}
+
+.notice--alert .notice__action {
+  border: 0;
+  background: transparent;
+  color: var(--negative);
+  font: inherit;
+  cursor: pointer;
+}
+
+.notice--alert .notice__action:disabled {
+  opacity: 0.5;
+}
+
+.welcome-link {
+  margin-top: 4px;
+  border: 0;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.welcome-link:hover {
+  color: #ffffff;
+}
+
+@media (max-width: 480px) {
+  .recovery-flow {
+    padding: calc(14px + env(safe-area-inset-top)) 16px
+      calc(20px + env(safe-area-inset-bottom));
+  }
+
+  .recovery-flow__title {
+    font-size: 26px;
+  }
+}
