@@ -2481,8 +2481,7 @@ select.input {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 54px;
-  padding: 11px 16px;
+  padding: 13px 0;
   border: 0;
   background: transparent;
   text-align: left;
@@ -2492,15 +2491,24 @@ button.settings-row:not(:disabled) {
   cursor: pointer;
 }
 
-button.settings-row:not(:disabled):hover {
-  background: var(--surface-muted);
-}
-
 .settings-row__label {
   flex: 0 0 auto;
   color: var(--ink-2);
   font-size: 13px;
   font-weight: 500;
+  transition: color var(--duration-fast) var(--ease-out);
+}
+
+button.settings-row:not(:disabled):hover .settings-row__label {
+  color: var(--ink);
+}
+
+button.settings-row:not(:disabled):hover svg {
+  color: var(--brand);
+}
+
+.settings-row svg {
+  transition: color var(--duration-fast) var(--ease-out);
 }
 
 .settings-row__value {
@@ -5917,3 +5925,67 @@ button.settings-row:not(:disabled):hover {
   padding: 48px 0;
   color: var(--ink-3);
 }
+
+/* ------------------------------------------------------------------------- */
+/* Settings                                                                  */
+/* ------------------------------------------------------------------------- */
+
+.settings-island {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 15px 16px;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+}
+
+.settings-island--rows {
+  padding: 3px 16px;
+}
+
+.settings-island--rows > .settings-row + .settings-row {
+  border-top: 1px solid
+    color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.settings-profile {
+  gap: 6px;
+  padding: 18px 20px;
+}
+
+.settings-profile__name {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  line-height: 1.1;
+}
+
+.settings-profile__address {
+  overflow-wrap: anywhere;
+  color: var(--ink-3);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settings-profile__actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 2px 2px 4px;
+}
+
+.settings-actions .text-link {
+  font-size: 12.5px;
+}
+
