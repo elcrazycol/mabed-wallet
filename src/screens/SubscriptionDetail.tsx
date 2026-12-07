@@ -139,25 +139,23 @@ export function SubscriptionDetail() {
         <span className="send-island__label">
           {t("subscriptions.amount")}
         </span>
-        <div className="subscription-amount">
-          {amount}
-          <span>{subscription.symbol}</span>
-        </div>
-        <span className="subscription-every">
-          {everyLabel(subscription.periodSeconds, t)}
-        </span>
-        {active ? (
-          <>
-            {spentValue > 0n ? (
-              <div className="subscription-progress">
-                <span style={{ width: `${progress}%` }} />
-              </div>
-            ) : null}
-            <span className="subscription-spent">
-              {t("subscriptions.spentPeriod", { amount: spentLabel })}
+        <div className="subscription-amount-row">
+          <div className="subscription-amount-main">
+            <div className="subscription-amount">
+              {amount}
+              <span>{subscription.symbol}</span>
+            </div>
+            <span className="subscription-every">
+              {everyLabel(subscription.periodSeconds, t)}
             </span>
-          </>
-        ) : null}
+            {active ? (
+              <span className="subscription-spent">
+                {t("subscriptions.spentPeriod", { amount: spentLabel })}
+              </span>
+            ) : null}
+          </div>
+          {active ? <SpendRing percent={progress} /> : null}
+        </div>
       </section>
 
       <section className="subscription-island">
@@ -263,6 +261,50 @@ export function SubscriptionDetail() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+function SpendRing({ percent }: { percent: number }) {
+  const size = 64;
+  const stroke = 5;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const value = Math.max(0, Math.min(100, percent));
+  const offset = circumference * (1 - value / 100);
+  // Green while there is room, amber past half, red at the edge.
+  const color =
+    value <= 50
+      ? "var(--positive)"
+      : value <= 75
+        ? `color-mix(in oklab, var(--positive) ${100 - ((value - 50) / 25) * 100}%, var(--warning) ${((value - 50) / 25) * 100}%)`
+        : `color-mix(in oklab, var(--warning) ${100 - ((value - 75) / 25) * 100}%, var(--negative) ${((value - 75) / 25) * 100}%)`;
+  return (
+    <span className="subscription-ring" aria-hidden="true">
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
+        <circle
+          className="subscription-ring__track"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+        />
+        <circle
+          className="subscription-ring__value-arc"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+          transform={`rotate(-90 ${size / 2} ${size / 2})`}
+          style={{ stroke: color }}
+        />
+      </svg>
+      <span className="subscription-ring__label">{Math.round(value)}%</span>
+    </span>
   );
 }
 

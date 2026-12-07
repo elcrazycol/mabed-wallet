@@ -5611,17 +5611,31 @@ button.settings-row:not(:disabled):hover {
   gap: 7px;
   width: 100%;
   padding: 15px 16px;
-  border: 1px solid transparent;
+  border: 0;
   border-radius: 22px;
   background: color-mix(in srgb, var(--surface) 58%, var(--bg));
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--duration-fast) var(--ease-out);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out),
+    transform var(--duration-fast) var(--ease-out);
 }
 
 .subscription-card:hover {
-  border-color: color-mix(in srgb, var(--brand) 22%, transparent);
+  background: color-mix(in srgb, var(--surface) 88%, var(--bg));
+  box-shadow: var(--shadow-card);
+  transform: translateY(-2px);
+}
+
+.subscription-card:active {
+  transform: translateY(0) scale(0.995);
+}
+
+.subscription-card:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--brand) 50%, transparent);
+  outline-offset: 2px;
 }
 
 .subscription-card__top {
@@ -5678,7 +5692,6 @@ button.settings-row:not(:disabled):hover {
   flex-direction: column;
   gap: 6px;
   padding: 15px 16px;
-  border: 1px solid transparent;
   border-radius: 22px;
   background: color-mix(in srgb, var(--surface) 58%, var(--bg));
 }
@@ -5719,11 +5732,25 @@ button.settings-row:not(:disabled):hover {
   text-transform: uppercase;
 }
 
+.subscription-amount-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.subscription-amount-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
 .subscription-amount {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  margin-top: 2px;
   color: var(--ink);
   font-size: 42px;
   font-weight: 750;
@@ -5744,26 +5771,37 @@ button.settings-row:not(:disabled):hover {
   font-size: 12px;
 }
 
-.subscription-progress {
-  height: 3px;
-  margin-top: 14px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--ink) 9%, transparent);
-}
-
-.subscription-progress > span {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--brand);
-  transition: width 260ms var(--ease-out);
-}
-
 .subscription-spent {
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--ink-3);
   font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.subscription-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+}
+
+.subscription-ring__track {
+  stroke: color-mix(in srgb, var(--ink) 10%, transparent);
+}
+
+.subscription-ring__value-arc {
+  transition:
+    stroke-dashoffset 320ms var(--ease-out),
+    stroke 320ms linear;
+}
+
+.subscription-ring__label {
+  position: absolute;
+  color: var(--ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
