@@ -1,7 +1,10 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { addressFromBytes, type NameInfo } from "mabed-sdk";
+import { addressFromBytes, type NameInfo,
+  estimateClaimName,
+} from "mabed-sdk";
 
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import {
   IconCheck,
@@ -213,6 +216,12 @@ export function People() {
               />
             </div>
           </Field>
+          {nameDraft.length >= 3 ? (
+            <FeeQuote
+              quote={(ctx) => estimateClaimName(ctx, nameDraft)}
+              deps={[nameDraft]}
+            />
+          ) : null}
           <Button
             variant="primary"
             size="md"

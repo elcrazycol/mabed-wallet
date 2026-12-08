@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import {
   IconClose,
@@ -7,7 +8,9 @@ import {
   IconWarning,
 } from "../components/icons.tsx";
 import { Button } from "../components/ui.tsx";
+
 import { humanizeError } from "../core/errors.ts";
+import { estimateGuardianPolicy } from "../core/chain.ts";
 import { shortAddress } from "../core/format.ts";
 import type { GuardianPolicyView } from "../core/chain.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -247,6 +250,11 @@ export function Guardians() {
               </>
             ) : null}
 
+            <FeeQuote
+              quote={(ctx) => estimateGuardianPolicy(ctx, draft)}
+              deps={[draft]}
+              enabled={!booting}
+            />
             <Button
               variant="primary"
               size="md"

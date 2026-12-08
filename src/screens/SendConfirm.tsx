@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
-import { NetworkFee } from "../components/NetworkFee.tsx";
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
+import { estimateTransfer } from "mabed-sdk";
 import { IconWarning } from "../components/icons.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { formatBaseUnits, shortAddress } from "../core/format.ts";
@@ -79,7 +80,17 @@ export function SendConfirm() {
         ) : null}
       </div>
 
-      <NetworkFee />
+      <FeeQuote
+        quote={(ctx) =>
+          estimateTransfer(ctx, {
+            to: draft.to,
+            amount: draft.amountBase,
+            denom: draft.denom,
+            memo: draft.memo,
+          })
+        }
+        deps={[draft.to, draft.amountBase, draft.denom, draft.memo]}
+      />
 
       <div className="send-confirm__slide">
         {error ? (

@@ -53,6 +53,10 @@ export function Settings() {
     guardians,
     recoveryReady,
     subscriptions,
+    feeSponsor,
+    feeOptions,
+    feeDenom,
+    chooseFeeDenom,
     lock,
     reset,
   } = useWallet();
@@ -86,12 +90,34 @@ export function Settings() {
         <div className="section__head">
           <h2 className="section__title">{t("settings.payments")}</h2>
         </div>
-        <div className="settings-island settings-island--rows">
-          <Row
-            label={t("subscriptions.title")}
-            value={activeSubscriptionsLabel(activeSubscriptions, t)}
-            onClick={() => navigate("/subscriptions")}
-          />
+        <div className="send-form">
+          <div className="settings-island settings-island--rows">
+            <Row
+              label={t("subscriptions.title")}
+              value={activeSubscriptionsLabel(activeSubscriptions, t)}
+              onClick={() => navigate("/subscriptions")}
+            />
+          </div>
+          <div className="settings-island">
+            <span className="send-island__label">{t("settings.fee")}</span>
+            <div className="choice-row">
+              {feeOptions.map((option) => (
+                <button
+                  key={option.denom}
+                  type="button"
+                  className={`choice ${feeDenom === option.denom ? "is-active" : ""}`}
+                  aria-pressed={feeDenom === option.denom}
+                  disabled={Boolean(feeSponsor)}
+                  onClick={() => chooseFeeDenom(option.denom)}
+                >
+                  {option.symbol}
+                </button>
+              ))}
+            </div>
+            <p className="hint">
+              {feeSponsor ? t("settings.feeSponsored") : t("settings.feeHint")}
+            </p>
+          </div>
         </div>
       </section>
 

@@ -21,8 +21,10 @@ import {
   pubkeyFromMnemonic,
   refundIntent,
   settleIntent,
+  setFeeAsset,
   signRecoveryApproval as sdkSignRecoveryApproval,
   verifyRecoveryApproval,
+  type FeeEstimate,
   type IndexerClient,
   type MabedContext,
   type MabedQueries,
@@ -33,6 +35,9 @@ import {
   accountExists,
   addressBytes,
   applyFeeSponsor,
+  loadFeeOptions,
+  readFeePreference,
+  writeFeePreference,
   claimName,
   connectWallet,
   createRequest,
@@ -54,6 +59,7 @@ import {
   type Asset,
   type CreatedRequest,
   type FeeGrantInfo,
+  type FeeOption,
   type GuardianPolicyView,
   type GuardianView,
   type RecoveryTarget,
@@ -130,6 +136,13 @@ interface WalletValue {
   primary?: Asset;
   /** A sponsor that pays network fees through x/feegrant. */
   feeSponsor?: FeeGrantInfo;
+  /** Assets the chain accepts for fees and the wallet can spend. */
+  feeOptions: FeeOption[];
+  feeDenom: string;
+  chooseFeeDenom(denom: string): void;
+  quoteFee(
+    run: (ctx: MabedContext) => Promise<FeeEstimate>,
+  ): Promise<FeeEstimate>;
   history: HistoryItem[];
   historyDegraded: boolean;
   namesByAddress: Record<string, string>;
@@ -237,6 +250,16 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState<NameInfo>();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [feeSponsor, setFeeSponsor] = useState<FeeGrantInfo>();
+  const [feeOptions, setFeeOptions] = useState<FeeOption[]>([
+    {
+      denom: "umbd",
+      symbol: "MBD",
+      name: "Mabed",
+      decimals: 6,
+      priceUmbd: "1",
+    },
+  ]);
+  const [feeDenom, setFeeDenomState] = useState("umbd");
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyDegraded, setHistoryDegraded] = useState(false);
   const [namesByAddress, setNamesByAddress] = useState<Record<string, string>>({});
@@ -306,6 +329,51 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const applyFeeOptions = useCallback(
+    async (queries: MabedQueries, assets: Asset[]) => {
+      const options = await loadFeeOptions(queries, assets);
+      setFeeOptions(options);
+      const stored = readFeePreference();
+      const active = stored
+        ? options.find((option) => option.denom === stored.denom)
+        : undefined;
+      const ctx = ctxRef.current;
+      if (stored && !active) {
+        writeFeePreference(undefined);
+        if (ctx) setFeeAsset(ctx);
+        setFeeDenomState("umbd");
+        return;
+      }
+      if (active) {
+        const asset = {
+          denom: active.denom,
+          priceUmbd: active.priceUmbd,
+          decimals: active.decimals,
+        };
+        if (ctx) setFeeAsset(ctx, asset);
+        setFeeDenomState(active.denom);
+      }
+    },
+    [],
+  );
+
+  const chooseFeeDenom = useCallback(
+    (denom: string) => {
+      const option = feeOptions.find((value) => value.denom === denom);
+      if (!option) return;
+      const asset = {
+        denom: option.denom,
+        priceUmbd: option.priceUmbd,
+        decimals: option.decimals,
+      };
+      writeFeePreference(asset);
+      setFeeDenomState(option.denom);
+      const ctx = ctxRef.current;
+      if (ctx) setFeeAsset(ctx, asset);
+    },
+    [feeOptions],
+  );
+
   const disconnect = useCallback(() => {
     unsubscribeRef.current?.();
     unsubscribeRef.current = undefined;
@@ -316,6 +384,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     queriesRef.current = undefined;
     mnemonicRef.current = undefined;
     setFeeSponsor(undefined);
+    setFeeDenomState("umbd");
     if (refreshTimerRef.current) {
       window.clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = undefined;
@@ -471,6 +540,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           loadPendingRecovery(queries, currentAddress),
         ]);
       setAssets(nextAssets);
+      if (ctxRef.current) {
+        setFeeSponsor(
+          await applyFeeSponsor(ctxRef.current, queries, currentAddress),
+        );
+      }
+      await applyFeeOptions(queries, nextAssets);
       setName(nextName);
       setGuardians(nextGuardians);
       setPendingRecovery(
@@ -488,7 +563,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     } finally {
       setLoading(false);
     }
-  }, [address, resolveCounterparties, loadSubscriptionsInto]);
+  }, [address, applyFeeOptions, resolveCounterparties, loadSubscriptionsInto]);
 
   const scheduleRefresh = useCallback(() => {
     if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
@@ -550,6 +625,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           loadPendingRecovery(queries, currentAddress),
         ]);
       setAssets(nextAssets);
+      await applyFeeOptions(queries, nextAssets);
       setName(nextName);
       setGuardians(nextGuardians);
       setPendingRecovery(
@@ -565,7 +641,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       void resolveCounterparties(queries, nextHistory.items);
       await loadSubscriptionsInto(queries, currentAddress);
     },
-    [resolveCounterparties, loadSubscriptionsInto],
+    [applyFeeOptions, resolveCounterparties, loadSubscriptionsInto],
   );
 
   const finishUnlock = useCallback(
@@ -1428,6 +1504,15 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const dismissError = useCallback(() => setError(undefined), []);
 
+  const quoteFee = useCallback(
+    async (run: (ctx: MabedContext) => Promise<FeeEstimate>) => {
+      const ctx = ctxRef.current;
+      if (!ctx) throw new Error("wallet is locked");
+      return run(ctx);
+    },
+    [],
+  );
+
   useEffect(() => {
     return () => {
       clearTimer();
@@ -1444,6 +1529,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       assets,
       primary,
       feeSponsor,
+      feeOptions,
+      feeDenom,
+      chooseFeeDenom,
+      quoteFee,
       history,
       historyDegraded,
       namesByAddress,
@@ -1504,6 +1593,10 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       assets,
       primary,
       feeSponsor,
+      feeOptions,
+      feeDenom,
+      chooseFeeDenom,
+      quoteFee,
       history,
       historyDegraded,
       namesByAddress,

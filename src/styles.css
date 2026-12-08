@@ -6144,3 +6144,7 @@ button.settings-row:not(:disabled):hover svg {
 .network-fee strong.is-sponsored {
   color: var(--positive);
 }
+
+.network-fee strong.is-error {
+  color: var(--negative);
+}

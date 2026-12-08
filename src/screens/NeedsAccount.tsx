@@ -1,10 +1,12 @@
 import { useState } from "react";
 
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { Button, Modal } from "../components/ui.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { shortAddress } from "../core/format.ts";
 import { useI18n } from "../i18n/index.tsx";
 import { useWallet } from "../state/wallet.tsx";
+import { estimateCreateAccount } from "mabed-sdk";
 
 export function NeedsAccount() {
   const { t } = useI18n();
@@ -44,6 +46,7 @@ export function NeedsAccount() {
         <div className="unlock-actions">
           {error ? <div className="banner banner--error">{error}</div> : null}
 
+          <FeeQuote quote={(ctx) => estimateCreateAccount(ctx)} deps={[]} />
           <button className="unlock-cta" onClick={run} disabled={busy}>
             <span>{t("needsAccount.create")}</span>
           </button>

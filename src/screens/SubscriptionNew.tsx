@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
-import { NetworkFee } from "../components/NetworkFee.tsx";
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconWarning } from "../components/icons.tsx";
 import { Button } from "../components/ui.tsx";
+import { estimateCreateMandate } from "mabed-sdk";
 import {
   DURATION_OPTIONS,
   PERIOD_OPTIONS,
@@ -217,7 +218,20 @@ export function SubscriptionNew() {
         </label>
       </div>
 
-      <NetworkFee />
+      {amountBase && payee ? (
+        <FeeQuote
+          quote={(ctx) =>
+            estimateCreateMandate(ctx, {
+              payee,
+              limitPerPeriod: amountBase,
+              periodSeconds,
+              memo: memo.trim() || undefined,
+              orderId: linkedOrder || "quote",
+            })
+          }
+          deps={[payee, amountBase, periodSeconds, memo, linkedOrder]}
+        />
+      ) : null}
 
       <Button
         variant="ghost"

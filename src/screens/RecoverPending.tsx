@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconCheck, IconWarning } from "../components/icons.tsx";
 import { Button, CopyButton } from "../components/ui.tsx";
+import { base64UrlToBytes } from "../core/base64.ts";
 import { humanizeError } from "../core/errors.ts";
 import { formatDateTime, shortAddress } from "../core/format.ts";
 import {
@@ -15,6 +17,7 @@ import { shareLink } from "../core/links.ts";
 import { useI18n, type TranslationKey } from "../i18n/index.tsx";
 import { useToast } from "../state/toast.tsx";
 import { useWallet } from "../state/wallet.tsx";
+import { estimateExecuteRecovery, estimateInitiateRecovery } from "mabed-sdk";
 
 function approvalError(
   cause: unknown,
@@ -241,6 +244,22 @@ export function RecoverPending() {
               {t("recovery.addApproval")}
             </Button>
 
+            {count >= draft.threshold ? (
+              <FeeQuote
+                quote={(ctx) =>
+                  estimateInitiateRecovery(ctx, {
+                    account: draft.account,
+                    newPubkey: base64UrlToBytes(draft.newPubkey),
+                    recoveryId: base64UrlToBytes(draft.recoveryId),
+                    approvals: draft.approvals.map((approval) => ({
+                      guardianPubkey: base64UrlToBytes(approval.guardianPubkey),
+                      signature: base64UrlToBytes(approval.signature),
+                    })),
+                  })
+                }
+                deps={[draft.account, draft.approvals.length]}
+              />
+            ) : null}
             <Button
               variant="ghost"
               size="md"
@@ -285,6 +304,11 @@ export function RecoverPending() {
               </div>
             </div>
 
+            <FeeQuote
+              quote={(ctx) => estimateExecuteRecovery(ctx, draft.account)}
+              deps={[draft.account]}
+              enabled={ready}
+            />
             <Button
               variant="ghost"
               size="md"

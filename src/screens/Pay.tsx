@@ -3,10 +3,15 @@ import { useNavigate, useParams } from "react-router-dom";
 import {
   addressFromBytes,
   defaultFee,
+  estimateCancelIntent,
+  estimatePayIntent,
+  estimateRefundIntent,
+  estimateSettleIntent,
   IntentStatus,
   type IntentInfo,
 } from "mabed-sdk";
 
+import { useFeeQuote } from "../components/FeeQuote.tsx";
 import { NetworkFee } from "../components/NetworkFee.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconWarning } from "../components/icons.tsx";
@@ -85,14 +90,6 @@ export function Pay() {
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
   const balanceBase = asset ? BigInt(asset.amount) : 0n;
   const amountBase = coin ? BigInt(coin.amount) : 0n;
-  const fee = defaultFee();
-  const feeBase = BigInt(fee.amount[0].amount);
-  const sponsored = Boolean(feeSponsor);
-  const payable = amountBase + (canPay && !sponsored ? feeBase : 0n);
-  const insufficient = canPay && payable > balanceBase;
-  const shortfall = insufficient ? payable - balanceBase : 0n;
-  const balanceLabel = `${formatBaseUnits(balanceBase.toString(), decimals, lang)} ${symbol}`;
-  const shortfallLabel = `${formatBaseUnits(shortfall.toString(), decimals, lang)} ${symbol}`;
   const canManage =
     intent?.status === IntentStatus.INTENT_STATUS_PAID && isOwn
       ? true
@@ -172,6 +169,61 @@ export function Pay() {
     }
   };
 
+  const showFee = canPay || canManage || Boolean(actionView);
+  const feeQuote =
+    intentId && intent
+      ? action === "settle"
+        ? (ctx: Parameters<typeof estimateSettleIntent>[0]) =>
+            estimateSettleIntent(ctx, intentId)
+        : action === "refund"
+          ? (ctx: Parameters<typeof estimateRefundIntent>[0]) =>
+              estimateRefundIntent(ctx, intentId)
+          : action === "cancel"
+            ? (ctx: Parameters<typeof estimateCancelIntent>[0]) =>
+                estimateCancelIntent(ctx, intentId)
+            : canPay && coin
+              ? (ctx: Parameters<typeof estimatePayIntent>[0]) =>
+                  estimatePayIntent(ctx, {
+                    intentId,
+                    amount: coin.amount,
+                    denom: coin.denom,
+                  })
+              : canManage
+                ? (ctx: Parameters<typeof estimateSettleIntent>[0]) =>
+                    estimateSettleIntent(ctx, intentId)
+                : undefined
+      : undefined;
+  const { estimate: feeEstimate } = useFeeQuote(
+    feeQuote,
+    [action, intentId, coin?.amount, coin?.denom, canPay, canManage],
+    showFee && Boolean(feeQuote),
+  );
+  const feeDenom = feeEstimate?.feeDenom ?? "umbd";
+  const feeAsset = assets.find((value) => value.denom === feeDenom);
+  const feeBalance = BigInt(feeAsset?.amount ?? "0");
+  const feeBase = feeEstimate
+    ? BigInt(feeEstimate.feeAmount)
+    : BigInt(defaultFee().amount[0].amount);
+  const sponsored = Boolean(feeSponsor);
+  const sameDenom = coin?.denom === feeDenom;
+  const amountShort =
+    canPay && amountBase > balanceBase ? amountBase - balanceBase : 0n;
+  const feeShort =
+    canPay && !sponsored && !sameDenom && feeBase > feeBalance
+      ? feeBase - feeBalance
+      : 0n;
+  const payable =
+    amountBase + (canPay && !sponsored && sameDenom ? feeBase : 0n);
+  const shortfall =
+    canPay && sameDenom && payable > balanceBase
+      ? payable - balanceBase
+      : amountShort;
+  const insufficient = shortfall > 0n || feeShort > 0n;
+  const balanceLabel = `${formatBaseUnits(balanceBase.toString(), decimals, lang)} ${symbol}`;
+  const shortfallLabel = `${formatBaseUnits(shortfall.toString(), decimals, lang)} ${symbol}`;
+  const feeSymbol = feeAsset?.symbol ?? (feeDenom === "umbd" ? "MBD" : feeDenom);
+  const feeShortLabel = `${formatBaseUnits(feeShort.toString(), feeAsset?.decimals ?? 6, lang)} ${feeSymbol}`;
+
   if (loading) {
     return (
       <div className="page page--narrow pay-page">
@@ -199,8 +251,6 @@ export function Pay() {
     );
   }
 
-  const showFee = canPay || canManage || Boolean(actionView);
-
   return (
     <div className="page page--narrow pay-page">
       <section className="send-review pay-review">
@@ -208,10 +258,10 @@ export function Pay() {
 
         <div className="pay-review__balance">
           <span className="pay-review__label">{t("pay.balance")}</span>
-          <strong className={insufficient ? "is-error" : ""}>
+          <strong className={shortfall > 0n ? "is-error" : ""}>
             {balanceLabel}
           </strong>
-          {insufficient ? (
+          {shortfall > 0n ? (
             <span className="pay-review__short">
               {t("pay.shortBy", { amount: shortfallLabel })}
               <button
@@ -221,6 +271,11 @@ export function Pay() {
               >
                 {t("pay.receive")}
               </button>
+            </span>
+          ) : null}
+          {feeShort > 0n ? (
+            <span className="pay-review__short">
+              {t("pay.feeShortBy", { amount: feeShortLabel })}
             </span>
           ) : null}
         </div>
@@ -257,7 +312,9 @@ export function Pay() {
         </div>
       </section>
 
-      {showFee ? <NetworkFee /> : null}
+      {showFee && feeQuote ? (
+        <NetworkFee estimate={feeEstimate} />
+      ) : null}
 
       {!action ? (
         <>

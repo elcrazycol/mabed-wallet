@@ -4,8 +4,9 @@ import { useNavigate } from "react-router-dom";
 import { AssetSelect } from "../components/AssetSelect.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconShare, IconWarning } from "../components/icons.tsx";
-import { NetworkFee } from "../components/NetworkFee.tsx";
+import { FeeQuote } from "../components/FeeQuote.tsx";
 import { Button, EmptyState } from "../components/ui.tsx";
+import { estimateCreateIntent } from "mabed-sdk";
 import { formatBaseUnits, parseAmount, sanitizeAmountInput } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
 import { buildWebIntentLink, shareLink } from "../core/links.ts";
@@ -229,7 +230,20 @@ export function Request() {
             </div>
           </div>
 
-          <NetworkFee />
+          {amountBase && asset ? (
+            <FeeQuote
+              quote={(ctx) =>
+                estimateCreateIntent(ctx, {
+                  amount: amountBase,
+                  denom: asset.denom,
+                  memo,
+                  ttlSeconds: ttl,
+                  orderId: "quote",
+                })
+              }
+              deps={[amountBase, asset.denom, memo, ttl]}
+            />
+          ) : null}
 
           {error ? (
             <div className="banner banner--error">

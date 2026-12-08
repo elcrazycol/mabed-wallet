@@ -30,4 +30,5 @@ export const STORAGE_KEYS = {
   recoveryDismissed: "mabed.wallet.recovery-dismissed",
   recoveryReady: "mabed.wallet.recovery-ready",
   phraseSeenPrefix: "mabed.wallet.phrase-seen.",
+  feeAsset: "mabed.wallet.fee-asset.v1",
 } as const;

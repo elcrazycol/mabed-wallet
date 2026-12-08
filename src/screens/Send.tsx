@@ -4,8 +4,15 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconArrowRight, IconCheck } from "../components/icons.tsx";
+import { useFeeQuote } from "../components/FeeQuote.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
-import { addressFromBytes, addressToBytes, defaultFee, type NameInfo } from "mabed-sdk";
+import {
+  addressFromBytes,
+  addressToBytes,
+  defaultFee,
+  estimateTransfer,
+  type NameInfo,
+} from "mabed-sdk";
 import {
   formatBaseUnits,
   parseAmount,
@@ -150,10 +157,31 @@ export function Send() {
   }, [amount, asset]);
 
   const amountValue = amountBase ? BigInt(amountBase) : 0n;
-  const feeBase = BigInt(defaultFee().amount[0].amount);
+  const feeQuote =
+    asset && recipientAddress
+      ? (ctx: Parameters<typeof estimateTransfer>[0]) =>
+          estimateTransfer(ctx, {
+            to: recipientAddress,
+            amount: amountBase ?? "1",
+            denom: asset.denom,
+            memo,
+          })
+      : undefined;
+  const { estimate: feeEstimate } = useFeeQuote(
+    feeQuote,
+    [recipientAddress, asset?.denom, amountBase, memo],
+    Boolean(asset && recipientAddress),
+  );
+  const feeDenom = feeEstimate?.feeDenom ?? "umbd";
+  const feeAsset = assets.find((value) => value.denom === feeDenom);
+  const feeBalance = BigInt(feeAsset?.amount ?? "0");
+  const feeBase = BigInt(
+    feeEstimate?.feeAmount ?? defaultFee().amount[0].amount,
+  );
   const feeCovered = Boolean(feeSponsor);
+  const sameFeeDenom = asset?.denom === feeDenom;
   const spendable = asset
-    ? asset.denom === "umbd" && !feeCovered
+    ? sameFeeDenom && !feeCovered
       ? BigInt(asset.amount) > feeBase
         ? BigInt(asset.amount) - feeBase
         : 0n
@@ -161,11 +189,22 @@ export function Send() {
     : 0n;
   const overBalance =
     Boolean(asset) && amountBase ? amountValue > spendable : false;
+  const feeShort =
+    !feeCovered && !sameFeeDenom && feeBase > feeBalance
+      ? feeBase - feeBalance
+      : 0n;
+  const feeShortLabel = `${formatBaseUnits(
+    feeShort.toString(),
+    feeAsset?.decimals ?? 6,
+    lang,
+  )} ${feeAsset?.symbol ?? (feeDenom === "umbd" ? "MBD" : feeDenom)}`;
   const amountError = overBalance
     ? t("send.insufficient")
     : amount && amountValue === 0n
       ? t("send.amountZero")
-      : undefined;
+      : amountBase && feeShort > 0n
+        ? t("send.feeInsufficient", { amount: feeShortLabel })
+        : undefined;
 
   const canContinue =
     Boolean(asset) &&
@@ -173,6 +212,7 @@ export function Send() {
     Boolean(amountBase) &&
     amountValue > 0n &&
     !overBalance &&
+    feeShort === 0n &&
     !recipientError &&
     !resolving;
   const amountDisplay =

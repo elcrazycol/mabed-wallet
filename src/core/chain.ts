@@ -10,15 +10,22 @@ import {
   connectMabedQueries,
   createIntent,
   defaultFee,
+  estimateSetGuardians,
   loadFeeGrants,
+  loadFeeParams,
+  loadMinGasPrice,
   nameOf,
   payIntent,
   releaseName as sdkReleaseName,
   resolveName,
+  setFeeAsset,
   setFeeGranter,
+  setGasPrice,
   setGuardians as sdkSetGuardians,
   transfer,
   usableFeeGrant,
+  type FeeAsset,
+  type FeeEstimate,
   type FeeGrantInfo,
   type IndexerClient,
   type MabedContext,
@@ -29,7 +36,7 @@ import {
 export type { FeeGrantInfo } from "mabed-sdk";
 
 import { randomBytes } from "./base64.ts";
-import { config } from "./config.ts";
+import { config, STORAGE_KEYS } from "./config.ts";
 import { formatBaseUnits, subdenomOf, type Lang } from "./format.ts";
 import { readRecoveryFile, type RecoveryFile } from "./vault.ts";
 
@@ -46,6 +53,80 @@ export interface WalletConnection {
   queries: MabedQueries;
 }
 
+/** A fee asset the wallet can use, with display metadata and its umbd price. */
+export interface FeeOption {
+  denom: string;
+  symbol: string;
+  name: string;
+  decimals: number;
+  priceUmbd?: string;
+}
+
+/** Reads the fee asset the user picked, if any. */
+export function readFeePreference(): FeeAsset | undefined {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEYS.feeAsset);
+    if (!raw) return undefined;
+    const value = JSON.parse(raw) as Partial<FeeAsset>;
+    if (!value.denom) return undefined;
+    return {
+      denom: value.denom,
+      priceUmbd: value.priceUmbd,
+      decimals: value.decimals,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Persists the fee asset preference, or clears it when set to umbd. */
+export function writeFeePreference(asset: FeeAsset | undefined): void {
+  try {
+    if (!asset || asset.denom === "umbd") {
+      window.localStorage.removeItem(STORAGE_KEYS.feeAsset);
+      return;
+    }
+    window.localStorage.setItem(STORAGE_KEYS.feeAsset, JSON.stringify(asset));
+  } catch {
+    // Ignore storage failures; the selection still applies to this session.
+  }
+}
+
+/** Lists assets the chain accepts for fees and the wallet can actually spend. */
+export async function loadFeeOptions(
+  queries: MabedQueries,
+  assets: Asset[],
+): Promise<FeeOption[]> {
+  let tokens: { denom: string; priceUmbd: string }[] = [];
+  try {
+    const params = await loadFeeParams(queries);
+    tokens = params.feeTokens;
+  } catch {
+    tokens = [];
+  }
+  const options: FeeOption[] = [
+    {
+      denom: "umbd",
+      symbol: "MBD",
+      name: "Mabed",
+      decimals: 6,
+      priceUmbd: "1",
+    },
+  ];
+  for (const token of tokens) {
+    const asset = assets.find((value) => value.denom === token.denom);
+    if (!asset) continue;
+    options.push({
+      denom: asset.denom,
+      symbol: asset.symbol,
+      name: asset.name,
+      decimals: asset.decimals,
+      priceUmbd: token.priceUmbd,
+    });
+  }
+  return options;
+}
+
 export function newMnemonic(): string {
   return Bip39.encode(randomBytes(32)).toString();
 }
@@ -55,9 +136,23 @@ export async function connectWallet(
   signingAddress?: string,
 ): Promise<WalletConnection> {
   const [ctx, queries] = await Promise.all([
-    connectMabed({ rpc: config.rpc, mnemonic, signingAddress }),
+    connectMabed({
+      rpc: config.rpc,
+      mnemonic,
+      signingAddress,
+      autoFee: true,
+      feeAsset: readFeePreference(),
+    }),
     connectMabedQueries(config.rpc),
   ]);
+  // The fee must satisfy the node's current minimum gas price. A zero price is
+  // treated as unset so the wallet still shows a real fee on dev networks.
+  try {
+    const price = await loadMinGasPrice(queries);
+    if (price && Number(price) > 0) setGasPrice(ctx, price);
+  } catch {
+    // Keep the SDK default when the node does not expose its config.
+  }
   return { ctx, queries };
 }
 
@@ -215,6 +310,17 @@ export async function lookupGuardian(
   const active = response.account?.keys.find((key) => key.role === 1);
   if (!active) throw new Error("guardian account not found");
   return { address, pubkey: active.pubkey };
+}
+
+export function estimateGuardianPolicy(
+  ctx: MabedContext,
+  policy: GuardianPolicyView,
+): Promise<FeeEstimate> {
+  return estimateSetGuardians(ctx, {
+    keys: policy.guardians.map((guardian) => guardian.pubkey),
+    threshold: policy.threshold,
+    timelockSeconds: policy.timelockSeconds,
+  });
 }
 
 export async function saveGuardianPolicy(
