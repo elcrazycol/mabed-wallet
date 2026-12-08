@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 
+import { NetworkFee } from "../components/NetworkFee.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconWarning } from "../components/icons.tsx";
 import { humanizeError } from "../core/errors.ts";
@@ -77,6 +78,8 @@ export function SendConfirm() {
           </div>
         ) : null}
       </div>
+
+      <NetworkFee />
 
       <div className="send-confirm__slide">
         {error ? (

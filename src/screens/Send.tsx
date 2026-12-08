@@ -5,7 +5,7 @@ import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconArrowRight, IconCheck } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
-import { addressFromBytes, addressToBytes, type NameInfo } from "mabed-sdk";
+import { addressFromBytes, addressToBytes, defaultFee, type NameInfo } from "mabed-sdk";
 import {
   formatBaseUnits,
   parseAmount,
@@ -28,7 +28,7 @@ export function Send() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { address, assets, resolveInput } = useWallet();
+  const { address, assets, feeSponsor, resolveInput } = useWallet();
 
   const [initial] = useState<SendFormDraft | undefined>(() => {
     if (params.toString()) {
@@ -150,8 +150,17 @@ export function Send() {
   }, [amount, asset]);
 
   const amountValue = amountBase ? BigInt(amountBase) : 0n;
+  const feeBase = BigInt(defaultFee().amount[0].amount);
+  const feeCovered = Boolean(feeSponsor);
+  const spendable = asset
+    ? asset.denom === "umbd" && !feeCovered
+      ? BigInt(asset.amount) > feeBase
+        ? BigInt(asset.amount) - feeBase
+        : 0n
+      : BigInt(asset.amount)
+    : 0n;
   const overBalance =
-    Boolean(asset) && amountBase ? amountValue > BigInt(asset!.amount) : false;
+    Boolean(asset) && amountBase ? amountValue > spendable : false;
   const amountError = overBalance
     ? t("send.insufficient")
     : amount && amountValue === 0n
@@ -183,7 +192,12 @@ export function Send() {
 
   const maxAmount = () => {
     if (!asset) return;
-    setAmount(formatBaseUnits(asset.amount, asset.decimals, "en").replace(/\s/g, ""));
+    setAmount(
+      formatBaseUnits(spendable.toString(), asset.decimals, "en").replace(
+        /\s/g,
+        "",
+      ),
+    );
   };
 
   const recipientHint = resolving
@@ -303,7 +317,7 @@ export function Send() {
             {amountError
               ? amountError
               : asset
-                ? `${t("send.available")}: ${formatBaseUnits(asset.amount, asset.decimals, lang)} ${asset.symbol} · ${t("send.decimalsHint", { count: asset.decimals })}`
+                ? `${t("send.available")}: ${formatBaseUnits(spendable.toString(), asset.decimals, lang)} ${asset.symbol} · ${t("send.decimalsHint", { count: asset.decimals })}`
                 : null}
           </span>
         </label>

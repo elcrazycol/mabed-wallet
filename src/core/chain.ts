@@ -9,17 +9,24 @@ import {
   connectMabed,
   connectMabedQueries,
   createIntent,
+  defaultFee,
+  loadFeeGrants,
   nameOf,
   payIntent,
   releaseName as sdkReleaseName,
   resolveName,
+  setFeeGranter,
   setGuardians as sdkSetGuardians,
   transfer,
+  usableFeeGrant,
+  type FeeGrantInfo,
   type IndexerClient,
   type MabedContext,
   type MabedQueries,
   type NameInfo,
 } from "mabed-sdk";
+
+export type { FeeGrantInfo } from "mabed-sdk";
 
 import { randomBytes } from "./base64.ts";
 import { config } from "./config.ts";
@@ -52,6 +59,31 @@ export async function connectWallet(
     connectMabedQueries(config.rpc),
   ]);
   return { ctx, queries };
+}
+
+/** Returns a grant that can cover the default network fee. */
+export async function loadFeeSponsor(
+  queries: MabedQueries,
+  address: string,
+): Promise<FeeGrantInfo | undefined> {
+  try {
+    const grants = await loadFeeGrants(queries, address);
+    const fee = defaultFee();
+    return usableFeeGrant(grants, fee.amount[0].amount, fee.amount[0].denom);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Applies the best usable fee grant to a signing context, if any. */
+export async function applyFeeSponsor(
+  ctx: MabedContext,
+  queries: MabedQueries,
+  address: string,
+): Promise<FeeGrantInfo | undefined> {
+  const sponsor = await loadFeeSponsor(queries, address);
+  setFeeGranter(ctx, sponsor?.granter);
+  return sponsor;
 }
 
 export async function accountExists(

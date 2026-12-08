@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { AssetSelect } from "../components/AssetSelect.tsx";
 import { QRCodeView } from "../components/QRCodeView.tsx";
 import { IconShare, IconWarning } from "../components/icons.tsx";
+import { NetworkFee } from "../components/NetworkFee.tsx";
 import { Button, EmptyState } from "../components/ui.tsx";
 import { formatBaseUnits, parseAmount, sanitizeAmountInput } from "../core/format.ts";
 import { humanizeError } from "../core/errors.ts";
@@ -227,6 +228,8 @@ export function Request() {
               </div>
             </div>
           </div>
+
+          <NetworkFee />
 
           {error ? (
             <div className="banner banner--error">

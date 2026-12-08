@@ -32,6 +32,7 @@ import {
 import {
   accountExists,
   addressBytes,
+  applyFeeSponsor,
   claimName,
   connectWallet,
   createRequest,
@@ -52,6 +53,7 @@ import {
   sendTransfer,
   type Asset,
   type CreatedRequest,
+  type FeeGrantInfo,
   type GuardianPolicyView,
   type GuardianView,
   type RecoveryTarget,
@@ -126,6 +128,8 @@ interface WalletValue {
   name?: NameInfo;
   assets: Asset[];
   primary?: Asset;
+  /** A sponsor that pays network fees through x/feegrant. */
+  feeSponsor?: FeeGrantInfo;
   history: HistoryItem[];
   historyDegraded: boolean;
   namesByAddress: Record<string, string>;
@@ -232,6 +236,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string>();
   const [name, setName] = useState<NameInfo>();
   const [assets, setAssets] = useState<Asset[]>([]);
+  const [feeSponsor, setFeeSponsor] = useState<FeeGrantInfo>();
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const [historyDegraded, setHistoryDegraded] = useState(false);
   const [namesByAddress, setNamesByAddress] = useState<Record<string, string>>({});
@@ -310,6 +315,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     queriesRef.current?.disconnect();
     queriesRef.current = undefined;
     mnemonicRef.current = undefined;
+    setFeeSponsor(undefined);
     if (refreshTimerRef.current) {
       window.clearTimeout(refreshTimerRef.current);
       refreshTimerRef.current = undefined;
@@ -530,6 +536,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const loadDataWith = useCallback(
     async (queries: MabedQueries, currentAddress: string) => {
+      const activeCtx = ctxRef.current;
+      if (activeCtx) {
+        setFeeSponsor(
+          await applyFeeSponsor(activeCtx, queries, currentAddress),
+        );
+      }
       const [nextAssets, nextName, nextGuardians, nextPending] =
         await Promise.all([
           loadAssets(queries, currentAddress),
@@ -566,6 +578,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       queriesRef.current = connection.queries;
       mnemonicRef.current = mnemonic;
       setAddress(connection.ctx.address);
+      setFeeSponsor(
+        await applyFeeSponsor(
+          connection.ctx,
+          connection.queries,
+          connection.ctx.address,
+        ),
+      );
       if (record) setVault(record);
       const draft = loadRecoveryDraft();
       if (draft && draft.newAddress === connection.ctx.address) {
@@ -668,6 +687,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
     }
+    setFeeSponsor(await applyFeeSponsor(ctx, queries, ctx.address));
     const response = await createAccount(ctx);
     if (response.code !== 0) {
       throw new Error(response.rawLog || `account creation failed: ${response.code}`);
@@ -729,6 +749,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       }
 
       onProgress({ key: true, biometric: true, faucet: true, account: true });
+      setFeeSponsor(
+        await applyFeeSponsor(
+          connection.ctx,
+          connection.queries,
+          connection.ctx.address,
+        ),
+      );
       const response = await createAccount(connection.ctx);
       if (response.code !== 0) {
         throw new Error(
@@ -1052,6 +1079,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const { waitForTx } = await import("mabed-sdk");
           await waitForTx(ctx.client, faucet.tx_hash);
         }
+        setFeeSponsor(await applyFeeSponsor(ctx, queries, newAddress));
         const created = await createAccount(ctx);
         if (created.code !== 0) {
           throw new Error(created.rawLog || `account creation failed: ${created.code}`);
@@ -1415,6 +1443,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       name,
       assets,
       primary,
+      feeSponsor,
       history,
       historyDegraded,
       namesByAddress,
@@ -1474,6 +1503,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       name,
       assets,
       primary,
+      feeSponsor,
       history,
       historyDegraded,
       namesByAddress,

@@ -2,10 +2,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
   addressFromBytes,
+  defaultFee,
   IntentStatus,
   type IntentInfo,
 } from "mabed-sdk";
 
+import { NetworkFee } from "../components/NetworkFee.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
@@ -26,6 +28,7 @@ export function Pay() {
     address,
     name,
     assets,
+    feeSponsor,
     loadIntent,
     pay,
     settle,
@@ -82,8 +85,12 @@ export function Pay() {
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
   const balanceBase = asset ? BigInt(asset.amount) : 0n;
   const amountBase = coin ? BigInt(coin.amount) : 0n;
-  const insufficient = canPay && amountBase > balanceBase;
-  const shortfall = insufficient ? amountBase - balanceBase : 0n;
+  const fee = defaultFee();
+  const feeBase = BigInt(fee.amount[0].amount);
+  const sponsored = Boolean(feeSponsor);
+  const payable = amountBase + (canPay && !sponsored ? feeBase : 0n);
+  const insufficient = canPay && payable > balanceBase;
+  const shortfall = insufficient ? payable - balanceBase : 0n;
   const balanceLabel = `${formatBaseUnits(balanceBase.toString(), decimals, lang)} ${symbol}`;
   const shortfallLabel = `${formatBaseUnits(shortfall.toString(), decimals, lang)} ${symbol}`;
   const canManage =
@@ -192,6 +199,8 @@ export function Pay() {
     );
   }
 
+  const showFee = canPay || canManage || Boolean(actionView);
+
   return (
     <div className="page page--narrow pay-page">
       <section className="send-review pay-review">
@@ -247,6 +256,8 @@ export function Pay() {
           ) : null}
         </div>
       </section>
+
+      {showFee ? <NetworkFee /> : null}
 
       {!action ? (
         <>
