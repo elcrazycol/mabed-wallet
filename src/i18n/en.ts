@@ -121,6 +121,7 @@ export const en = {
   "fee.insufficient": "not enough MBD for the fee",
   "fee.sponsored": "0 MBD",
   "fee.sponsoredBy": "{amount} · paid by {sponsor}",
+  "fee.paidBy": "paid by {sponsor}",
   "send.asset": "Asset",
   "send.memo": "Note",
   "send.memoPlaceholder": "For example, coffee",

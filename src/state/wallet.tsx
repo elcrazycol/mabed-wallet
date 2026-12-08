@@ -46,6 +46,7 @@ import {
   loadIntent,
   loadPendingRecovery,
   loadRecoveryTarget,
+  loadTxFee,
   loadName,
   lookupGuardian,
   resolveRecipient,
@@ -63,6 +64,7 @@ import {
   type GuardianPolicyView,
   type GuardianView,
   type RecoveryTarget,
+  type TxFeeInfo,
 } from "../core/chain.ts";
 import { bytesToBase64Url, base64UrlToBytes, randomBytes } from "../core/base64.ts";
 import { config, STORAGE_KEYS } from "../core/config.ts";
@@ -168,6 +170,7 @@ interface WalletValue {
   claim(name: string): Promise<void>;
   release(): Promise<void>;
   resolveInput(input: string): Promise<NameInfo | undefined>;
+  loadTxFee(hash: string): Promise<TxFeeInfo | undefined>;
   send(input: {
     to: string;
     amount: string;
@@ -892,6 +895,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const loadTxFeeFor = useCallback(async (hash: string) => {
+    const ctx = ctxRef.current;
+    if (!ctx) throw new Error("wallet is locked");
+    return loadTxFee(ctx, hash);
+  }, []);
+
   const resolveInput = useCallback(async (input: string) => {
     const queries = queriesRef.current;
     if (!queries) return undefined;
@@ -1555,6 +1564,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       claim,
       release,
       resolveInput,
+      loadTxFee: loadTxFeeFor,
       send,
       request,
       pay,
@@ -1619,6 +1629,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       claim,
       release,
       resolveInput,
+      loadTxFeeFor,
       send,
       request,
       pay,

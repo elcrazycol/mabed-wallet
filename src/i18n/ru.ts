@@ -119,6 +119,7 @@ export const ru = {
   "fee.insufficient": "не хватает MBD на комиссию",
   "fee.sponsored": "0 MBD",
   "fee.sponsoredBy": "{amount} · оплачивает {sponsor}",
+  "fee.paidBy": "оплатил {sponsor}",
   "send.asset": "Актив",
   "send.memo": "Комментарий",
   "send.memoPlaceholder": "Например, кофе",

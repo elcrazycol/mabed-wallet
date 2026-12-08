@@ -26,6 +26,8 @@ export interface HistoryItem {
   denom?: string;
   memo?: string;
   counterparty?: string;
+  /** Hash of the transaction that produced this item, when known. */
+  txHash?: string;
   orderId?: string;
   intentId?: string;
   status?: string;
@@ -69,11 +71,16 @@ function transferItem(
     denom: denomFromAmount(transfer.amount),
     memo: transfer.memo,
     counterparty: sent ? transfer.recipient : transfer.sender,
+    txHash: transfer.tx_hash,
     orderId: transfer.order_id,
   };
 }
 
-function intentItem(intent: IndexedIntent, address: string): HistoryItem | undefined {
+function intentItem(
+  intent: IndexedIntent,
+  address: string,
+  txHash?: string,
+): HistoryItem | undefined {
   const payee = intent.payee === address;
   const base = {
     id: `intent-${intent.intent_id}`,
@@ -90,6 +97,7 @@ function intentItem(intent: IndexedIntent, address: string): HistoryItem | undef
     denom: intent.denom || denomFromAmount(intent.amount),
     memo: intent.memo,
     counterparty: payee ? intent.payer : intent.payee,
+    txHash,
     orderId: intent.order_id,
     intentId: intent.intent_id,
     status: intent.status,
@@ -128,10 +136,24 @@ export async function loadHistory(
   limit = 60,
 ): Promise<HistoryResult> {
   try {
-    const [transfers, intents] = await Promise.all([
+    const [transfers, intents, payments] = await Promise.all([
       indexer.transfers({ address, limit }),
       indexer.intents({ address, limit }),
+      indexer.payments({ address, limit }).catch(() => []),
     ]);
+    // The intent row is updated by later events. The fee belongs to the
+    // transaction that paid it, so keep the paid event's hash separately.
+    const paidIntentTx = new Map<string, string>();
+    for (const payment of payments) {
+      if (
+        payment.type === "payment.intent.paid" &&
+        payment.object_type === "intent" &&
+        payment.tx_hash &&
+        !paidIntentTx.has(payment.object_id)
+      ) {
+        paidIntentTx.set(payment.object_id, payment.tx_hash);
+      }
+    }
     const userTransfers = transfers.filter(
       (item) =>
         !MODULE_ADDRESSES.has(item.sender) &&
@@ -140,7 +162,9 @@ export async function loadHistory(
     const items = [
       ...userTransfers.map((item) => transferItem(item, address)),
       ...intents
-        .map((item) => intentItem(item, address))
+        .map((item) =>
+          intentItem(item, address, paidIntentTx.get(item.intent_id)),
+        )
         .filter((item): item is HistoryItem => Boolean(item)),
     ];
     items.sort((a, b) => {

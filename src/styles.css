@@ -5098,6 +5098,38 @@ button.settings-row:not(:disabled):hover svg {
   color: var(--brand);
 }
 
+.tx-party {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 2px 0 18px;
+  padding: 13px 15px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+}
+
+.tx-party__label {
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tx-party__name {
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+
+.tx-party__address {
+  overflow-wrap: anywhere;
+  color: var(--ink-2);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
 .tx-details {
   padding-top: 4px;
   border-top: 1px solid var(--line);
@@ -5117,8 +5149,17 @@ button.settings-row:not(:disabled):hover svg {
 }
 
 .tx-detail > span {
+  display: flex;
   flex: 0 0 auto;
+  flex-direction: column;
+  gap: 2px;
   color: var(--ink-3);
+}
+
+.tx-detail__note {
+  color: var(--ink-3);
+  font-size: 10px;
+  font-weight: 500;
 }
 
 .tx-detail > strong {

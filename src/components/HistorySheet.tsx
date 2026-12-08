@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
-import type { Asset } from "../core/chain.ts";
+import type { Asset, TxFeeInfo } from "../core/chain.ts";
 import {
   formatBaseUnits,
   formatDateTime,
@@ -52,12 +52,13 @@ export function HistorySheet({
   onClose(): void;
 }) {
   const { t, lang } = useI18n();
-  const { address, nameForAddress } = useWallet();
+  const { address, nameForAddress, loadTxFee } = useWallet();
   const toast = useToast();
   const navigate = useNavigate();
   const [height, setHeight] = useState(peekHeight);
   const [dragging, setDragging] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [txFee, setTxFee] = useState<TxFeeInfo | null>();
   const heightRef = useRef(height);
   const dragRef = useRef({ startY: 0, startHeight: 0, moved: 0 });
   const bodyRef = useRef<HTMLDivElement>(null);
@@ -79,6 +80,25 @@ export function HistorySheet({
   useEffect(() => {
     heightRef.current = height;
   }, [height]);
+
+  useEffect(() => {
+    if (!item.txHash || !outgoing.includes(item.kind)) {
+      setTxFee(null);
+      return;
+    }
+    let cancelled = false;
+    setTxFee(undefined);
+    loadTxFee(item.txHash)
+      .then((next) => {
+        if (!cancelled) setTxFee(next ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setTxFee(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.txHash, item.kind, loadTxFee]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -262,6 +282,28 @@ export function HistorySheet({
       : t("activity.counterparty");
 
   const dateLabel = formatDateTime(item.blockTime, lang);
+  const feeAsset = txFee?.amount[0]
+    ? assets.find((value) => value.denom === txFee.amount[0].denom)
+    : undefined;
+  const feeDecimals = feeAsset?.decimals ?? 6;
+  const feeSymbol =
+    feeAsset?.symbol ??
+    (txFee?.amount[0]?.denom === "umbd"
+      ? "MBD"
+      : subdenomOf(txFee?.amount[0]?.denom ?? ""));
+  const feeLabel = txFee?.amount.length
+    ? txFee.amount
+        .map(
+          (coin) =>
+            `${formatBaseUnits(coin.amount, feeDecimals, lang)} ${feeSymbol}`,
+        )
+        .join(" + ")
+    : "";
+  const feeSponsor = txFee?.granter
+    ? nameForAddress(txFee.granter)
+      ? `@${nameForAddress(txFee.granter)}`
+      : shortAddress(txFee.granter)
+    : "";
 
   return createPortal(
     <div
@@ -350,6 +392,20 @@ export function HistorySheet({
             </button>
           </div>
 
+          {showDetails && item.counterparty ? (
+            <div className="tx-party">
+              <span className="tx-party__label">{partyLabel}</span>
+              {nameForAddress(item.counterparty) ? (
+                <span className="tx-party__name">
+                  @{nameForAddress(item.counterparty)}
+                </span>
+              ) : null}
+              <strong className="tx-party__address mono">
+                {item.counterparty}
+              </strong>
+            </div>
+          ) : null}
+
           {showDetails ? (
           <div className="tx-details">
             {amountLabel ? (
@@ -358,10 +414,21 @@ export function HistorySheet({
                 <strong>{amountLabel}</strong>
               </div>
             ) : null}
-            <div className="tx-detail">
-              <span>{partyLabel}</span>
-              <strong>{counterparty}</strong>
-            </div>
+            {isOut && item.txHash ? (
+              <div className="tx-detail">
+                <span>
+                  {t("fee.network")}
+                  {txFee?.granter && feeSponsor ? (
+                    <small className="tx-detail__note">
+                      {t("fee.paidBy", { sponsor: feeSponsor })}
+                    </small>
+                  ) : null}
+                </span>
+                <strong>
+                  {txFee === undefined ? "…" : feeLabel || "—"}
+                </strong>
+              </div>
+            ) : null}
             <div className="tx-detail">
               <span>{t("activity.date")}</span>
               <strong>{dateLabel}</strong>

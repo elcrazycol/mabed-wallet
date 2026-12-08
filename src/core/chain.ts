@@ -1,4 +1,5 @@
 import { Bip39 } from "@cosmjs/crypto";
+import { AuthInfo, TxRaw } from "cosmjs-types/cosmos/tx/v1beta1/tx";
 import {
   addressFromBytes,
   addressFromMnemonic,
@@ -46,6 +47,35 @@ export interface Asset {
   name: string;
   decimals: number;
   amount: string;
+}
+
+export interface TxFeeInfo {
+  amount: { denom: string; amount: string }[];
+  gasLimit: string;
+  gasUsed: number;
+  /** Present when a fee grant paid the transaction. */
+  granter?: string;
+}
+
+/** Decodes the fee and gas of an already indexed transaction. */
+export async function loadTxFee(
+  ctx: MabedContext,
+  hash: string,
+): Promise<TxFeeInfo | undefined> {
+  const tx = await ctx.client.getTx(hash);
+  if (!tx) return undefined;
+  const raw = TxRaw.decode(tx.tx);
+  const auth = AuthInfo.decode(raw.authInfoBytes);
+  const fee = auth.fee;
+  return {
+    amount: (fee?.amount ?? []).map((coin) => ({
+      denom: coin.denom,
+      amount: String(coin.amount),
+    })),
+    gasLimit: String(fee?.gasLimit ?? tx.gasWanted),
+    gasUsed: Number(tx.gasUsed),
+    granter: fee?.granter || undefined,
+  };
 }
 
 export interface WalletConnection {
