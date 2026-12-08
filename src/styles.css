@@ -4652,6 +4652,106 @@ button.settings-row:not(:disabled):hover svg {
 
 /* Pay */
 .pay-page {
+  padding-top: 6px;
+}
+
+.pay-review {
+  gap: 18px;
+  padding: 26px 24px 22px;
+  text-align: center;
+}
+
+.pay-review .pay-status {
+  align-self: center;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pay-status--open {
+  color: var(--brand);
+}
+
+.pay-review .send-review__amount {
+  justify-content: center;
+  font-size: 56px;
+}
+
+.pay-review .send-review__amount span {
+  font-size: 16px;
+}
+
+.pay-review__balance {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  margin-top: -6px;
+}
+
+.pay-review__label {
+  color: var(--ink-3);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.pay-review__balance strong {
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.pay-review__balance strong.is-error {
+  color: var(--negative);
+}
+
+.pay-review__short {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--negative);
+  font-size: 11px;
+}
+
+.pay-review__short .text-link {
+  font-size: 11px;
+}
+
+.pay-review .send-review__recipient {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 14px;
+  text-align: left;
+}
+
+.pay-review .send-review__person {
+  align-items: flex-start;
+}
+
+.pay-review .send-review__rows {
+  margin-top: 2px;
+  text-align: left;
+}
+
+.pay-review .send-review__row {
+  border-top-color: color-mix(in srgb, var(--line) 55%, transparent);
+}
+
+.pay-done {
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+  color: var(--ink);
+}
+
+.pay-done:hover:not(:disabled) {
+  background: var(--surface-muted);
+}
+
+.pay-page {
   min-height: calc(100dvh - 164px);
 }
 
@@ -6003,3 +6103,13 @@ button.settings-row:not(:disabled):hover svg {
   font-size: 12.5px;
 }
 
+
+@media (max-width: 640px) {
+  .pay-review {
+    padding: 22px 18px 18px;
+  }
+
+  .pay-review .send-review__amount {
+    font-size: 44px;
+  }
+}

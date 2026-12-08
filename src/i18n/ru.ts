@@ -158,6 +158,15 @@ export const ru = {
   "request.pay": "Оплатить счёт",
   "request.noAssets": "Нечего запрашивать: сначала получите актив.",
 
+  "pay.balance": "У тебя есть",
+  "pay.receive": "Получить",
+  "pay.shortBy": "Не хватает {amount}",
+  "pay.statusOpen": "К оплате",
+  "pay.statusPaid": "Оплачен",
+  "pay.statusSelf": "Твой счёт",
+  "pay.statusExpired": "Истёк",
+  "pay.statusCancelled": "Отменён",
+  "pay.statusRefunded": "Возвращён",
   "pay.title": "Счёт",
   "pay.subtitle": "Проверьте детали перед оплатой.",
   "pay.from": "Получатель",
@@ -177,6 +186,7 @@ export const ru = {
   "pay.loginFirst": "Войдите в кошелёк, чтобы оплатить.",
   "pay.self": "Нельзя оплатить свой счёт.",
   "pay.insufficient": "Недостаточно средств для оплаты.",
+  "pay.insufficientShort": "Недостаточно средств",
 
   "people.title": "Люди",
   "people.subtitle": "@ники и контакты. Всё, что нужно для перевода.",

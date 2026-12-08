@@ -6,7 +6,6 @@ import {
   type IntentInfo,
 } from "mabed-sdk";
 
-import { PageHeader } from "../components/PageHeader.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";
 import { IconWarning } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
@@ -81,6 +80,29 @@ export function Pay() {
 
   const canPay =
     intent?.status === IntentStatus.INTENT_STATUS_OPEN && !isOwn && !restrictedPayer;
+  const balanceBase = asset ? BigInt(asset.amount) : 0n;
+  const amountBase = coin ? BigInt(coin.amount) : 0n;
+  const insufficient = canPay && amountBase > balanceBase;
+  const shortfall = insufficient ? amountBase - balanceBase : 0n;
+  const balanceLabel = `${formatBaseUnits(balanceBase.toString(), decimals, lang)} ${symbol}`;
+  const shortfallLabel = `${formatBaseUnits(shortfall.toString(), decimals, lang)} ${symbol}`;
+  const statusView = !intent
+    ? undefined
+    : intent.status === IntentStatus.INTENT_STATUS_OPEN
+      ? {
+          label: isOwn ? t("pay.statusSelf") : t("pay.statusOpen"),
+          tone: "open" as const,
+        }
+      : intent.status === IntentStatus.INTENT_STATUS_PAID ||
+          intent.status === IntentStatus.INTENT_STATUS_SETTLED
+        ? { label: t("pay.statusPaid"), tone: "paid" as const }
+        : intent.status === IntentStatus.INTENT_STATUS_REFUNDED
+          ? { label: t("pay.statusRefunded"), tone: "closed" as const }
+          : intent.status === IntentStatus.INTENT_STATUS_EXPIRED
+            ? { label: t("pay.statusExpired"), tone: "closed" as const }
+            : intent.status === IntentStatus.INTENT_STATUS_CANCELLED
+              ? { label: t("pay.statusCancelled"), tone: "closed" as const }
+              : undefined;
   const canManage =
     intent?.status === IntentStatus.INTENT_STATUS_PAID && isOwn
       ? true
@@ -162,7 +184,7 @@ export function Pay() {
 
   if (loading) {
     return (
-      <div className="page page--narrow">
+      <div className="page page--narrow pay-page">
         <div className="loading-panel">
           <Spinner size={20} />
           {t("common.loading")}
@@ -173,8 +195,7 @@ export function Pay() {
 
   if (!intent) {
     return (
-      <div className="page page--narrow">
-        <PageHeader title={t("pay.title")} />
+      <div className="page page--narrow pay-page">
         <EmptyState
           title={t("pay.notFound")}
           text={error}
@@ -190,10 +211,34 @@ export function Pay() {
 
   return (
     <div className="page page--narrow pay-page">
-      <PageHeader title={t("pay.title")} />
-
       <section className="send-review pay-review">
+        {statusView ? (
+          <span className={`pay-status pay-status--${statusView.tone}`}>
+            <span className="pay-status__dot" />
+            {statusView.label}
+          </span>
+        ) : null}
+
         <div className="send-review__amount">{amountLabel}</div>
+
+        <div className="pay-review__balance">
+          <span className="pay-review__label">{t("pay.balance")}</span>
+          <strong className={insufficient ? "is-error" : ""}>
+            {balanceLabel}
+          </strong>
+          {insufficient ? (
+            <span className="pay-review__short">
+              {t("pay.shortBy", { amount: shortfallLabel })}
+              <button
+                className="text-link"
+                type="button"
+                onClick={() => navigate("/receive")}
+              >
+                {t("pay.receive")}
+              </button>
+            </span>
+          ) : null}
+        </div>
 
         <div className="send-review__recipient">
           <span className="send-review__avatar">
@@ -293,9 +338,10 @@ export function Pay() {
 
         {canPay ? (
           <SlideToConfirm
-            label={t("pay.slide")}
+            label={insufficient ? t("pay.insufficientShort") : t("pay.slide")}
             releaseLabel={t("pay.release")}
             sendingLabel={t("pay.paying")}
+            disabled={insufficient}
             onConfirm={payNow}
           />
         ) : actionView ? (
@@ -310,7 +356,7 @@ export function Pay() {
           <Button
             variant="ghost"
             size="md"
-            className="btn--full"
+            className="btn--full pay-done"
             onClick={() => navigate("/")}
           >
             {t("common.done")}

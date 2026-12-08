@@ -160,6 +160,15 @@ export const en = {
   "request.pay": "Pay invoice",
   "request.noAssets": "Nothing to request: get an asset first.",
 
+  "pay.balance": "Your balance",
+  "pay.receive": "Receive",
+  "pay.shortBy": "Short by {amount}",
+  "pay.statusOpen": "To pay",
+  "pay.statusPaid": "Paid",
+  "pay.statusSelf": "Your invoice",
+  "pay.statusExpired": "Expired",
+  "pay.statusCancelled": "Cancelled",
+  "pay.statusRefunded": "Refunded",
   "pay.title": "Invoice",
   "pay.subtitle": "Check the details before paying.",
   "pay.from": "Payee",
@@ -179,6 +188,7 @@ export const en = {
   "pay.loginFirst": "Sign in to pay this invoice.",
   "pay.self": "You cannot pay your own invoice.",
   "pay.insufficient": "Not enough funds to pay.",
+  "pay.insufficientShort": "Not enough funds",
 
   "people.title": "People",
   "people.subtitle": "@names and contacts. Everything a payment needs.",
