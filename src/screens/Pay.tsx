@@ -86,23 +86,6 @@ export function Pay() {
   const shortfall = insufficient ? amountBase - balanceBase : 0n;
   const balanceLabel = `${formatBaseUnits(balanceBase.toString(), decimals, lang)} ${symbol}`;
   const shortfallLabel = `${formatBaseUnits(shortfall.toString(), decimals, lang)} ${symbol}`;
-  const statusView = !intent
-    ? undefined
-    : intent.status === IntentStatus.INTENT_STATUS_OPEN
-      ? {
-          label: isOwn ? t("pay.statusSelf") : t("pay.statusOpen"),
-          tone: "open" as const,
-        }
-      : intent.status === IntentStatus.INTENT_STATUS_PAID ||
-          intent.status === IntentStatus.INTENT_STATUS_SETTLED
-        ? { label: t("pay.statusPaid"), tone: "paid" as const }
-        : intent.status === IntentStatus.INTENT_STATUS_REFUNDED
-          ? { label: t("pay.statusRefunded"), tone: "closed" as const }
-          : intent.status === IntentStatus.INTENT_STATUS_EXPIRED
-            ? { label: t("pay.statusExpired"), tone: "closed" as const }
-            : intent.status === IntentStatus.INTENT_STATUS_CANCELLED
-              ? { label: t("pay.statusCancelled"), tone: "closed" as const }
-              : undefined;
   const canManage =
     intent?.status === IntentStatus.INTENT_STATUS_PAID && isOwn
       ? true
@@ -212,13 +195,6 @@ export function Pay() {
   return (
     <div className="page page--narrow pay-page">
       <section className="send-review pay-review">
-        {statusView ? (
-          <span className={`pay-status pay-status--${statusView.tone}`}>
-            <span className="pay-status__dot" />
-            {statusView.label}
-          </span>
-        ) : null}
-
         <div className="send-review__amount">{amountLabel}</div>
 
         <div className="pay-review__balance">

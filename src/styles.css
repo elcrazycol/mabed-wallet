@@ -4661,18 +4661,6 @@ button.settings-row:not(:disabled):hover svg {
   text-align: center;
 }
 
-.pay-review .pay-status {
-  align-self: center;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.pay-status--open {
-  color: var(--brand);
-}
-
 .pay-review .send-review__amount {
   justify-content: center;
   font-size: 56px;
