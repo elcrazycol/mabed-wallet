@@ -2,5 +2,8 @@ allowBuilds:
   esbuild: true
   protobufjs: true
 
+minimumReleaseAgeExclude:
+  - mabed-sdk@0.1.0
+
 overrides:
   "@scure/base": 2.0.0

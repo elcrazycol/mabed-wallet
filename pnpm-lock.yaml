@@ -21,8 +21,8 @@ importers:
         specifier: ^1.87.0
         version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       mabed-sdk:
-        specifier: file:../maybeblockchain/sdk-ts
-        version: file:../maybeblockchain/sdk-ts
+        specifier: ^0.1.0
+        version: 0.1.0
       qrcode-generator:
         specifier: ^2.0.4
         version: 2.0.4
@@ -1594,8 +1594,8 @@ packages:
       '@types/react':
         optional: true
 
-  mabed-sdk@file:../maybeblockchain/sdk-ts:
-    resolution: {directory: ../maybeblockchain/sdk-ts, type: directory}
+  mabed-sdk@0.1.0:
+    resolution: {integrity: sha512-/ETGLiISmUMcFXyvC40DKERxJNwe2w79b9LQQ7maITzr+Yw9b35ymtpos0W3PIdLPrmgFyb5HzLsLovY/g4FhQ==}
     engines: {node: '>=18'}
 
   magic-string@0.30.21:
@@ -3756,7 +3756,7 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
 
-  mabed-sdk@file:../maybeblockchain/sdk-ts:
+  mabed-sdk@0.1.0:
     dependencies:
       '@cosmjs/crypto': 0.39.0
       '@cosmjs/encoding': 0.39.0
