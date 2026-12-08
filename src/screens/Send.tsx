@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 
 import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
-import { IconArrowRight, IconCheck } from "../components/icons.tsx";
+import { IconArrowRight, IconCheck, IconScan } from "../components/icons.tsx";
 import { useFeeQuote } from "../components/FeeQuote.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
 import {
@@ -300,6 +300,7 @@ export function Send() {
               value={recipient}
               onChange={(event) => setRecipient(event.target.value)}
               placeholder={t("send.recipientPlaceholder")}
+              aria-label={t("send.recipient")}
               spellCheck={false}
               autoCapitalize="none"
               autoCorrect="off"
@@ -310,6 +311,14 @@ export function Send() {
             ) : resolved || addressOk ? (
               <IconCheck size={16} />
             ) : null}
+            <button
+              className="send-island__scan"
+              type="button"
+              onClick={() => navigate("/scan")}
+              aria-label={t("scan.open")}
+            >
+              <IconScan size={18} />
+            </button>
           </span>
           {recipientHint ? (
             <span

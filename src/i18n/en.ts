@@ -94,6 +94,17 @@ export const en = {
 
   "actions.send": "Send",
   "actions.receive": "Receive",
+  "scan.title": "Scan QR",
+  "scan.open": "Scan",
+  "scan.hintTitle": "Point the camera at a QR",
+  "scan.hint": "A payment or invoice link opens right away.",
+  "scan.manualTitle": "Or paste a link",
+  "scan.manualPlaceholder": "mbd1…, @name or a link",
+  "scan.cameraTitle": "Camera unavailable",
+  "scan.cameraDenied": "Allow camera access in your browser settings.",
+  "scan.cameraMissing": "This device has no camera.",
+  "scan.cameraError": "Could not start the camera. Paste a link below.",
+  "scan.invalid": "This is not a Mabed link. Try again.",
   "actions.request": "Request",
 
   "send.dockLabel": "To send",

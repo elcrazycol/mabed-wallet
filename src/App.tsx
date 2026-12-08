@@ -18,6 +18,7 @@ import { People } from "./screens/People.tsx";
 import { Receive } from "./screens/Receive.tsx";
 import { Recovery } from "./screens/Recovery.tsx";
 import { Request } from "./screens/Request.tsx";
+import { Scan } from "./screens/Scan.tsx";
 import { Send } from "./screens/Send.tsx";
 import { SendConfirm } from "./screens/SendConfirm.tsx";
 import { Settings } from "./screens/Settings.tsx";
@@ -48,6 +49,7 @@ export default function App() {
       {phase === "unlocked" && phrasePending ? <PhraseSetup /> : null}
       {phase === "unlocked" && !phrasePending ? (
         <Routes>
+          <Route path="scan" element={<Scan />} />
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="send" element={<Send />} />

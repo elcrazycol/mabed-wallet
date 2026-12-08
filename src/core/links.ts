@@ -41,11 +41,65 @@ export function buildWebSendLink(
   if (options.amount) query.set("amount", options.amount);
   if (options.denom) query.set("denom", options.denom);
   if (options.memo) query.set("memo", options.memo);
-  return `${config.origin}/#/send?${query.toString()}`;
+  // A path link works as an OS/universal link and is redirected into the hash
+  // router on load. Older `#/send` links keep working.
+  return `${config.origin}/send?${query.toString()}`;
 }
 
 export function buildWebIntentLink(intentId: string): string {
-  return `${config.origin}/#/pay/${encodeURIComponent(intentId)}`;
+  return `${config.origin}/pay/${encodeURIComponent(intentId)}`;
+}
+
+/** The in-app route for a parsed payment target. */
+export function routeForTarget(target: PaymentTarget): string {
+  if (target.kind === "intent") {
+    return `/pay/${encodeURIComponent(target.intentId)}`;
+  }
+  const query = new URLSearchParams({ to: target.address });
+  if (target.amount) query.set("amount", target.amount);
+  if (target.denom) query.set("denom", target.denom);
+  if (target.memo) query.set("memo", target.memo);
+  return `/send?${query.toString()}`;
+}
+
+/** The in-app hash path for a parsed payment target. */
+export function pathForTarget(target: PaymentTarget): string {
+  return `/#${routeForTarget(target)}`;
+}
+
+/**
+ * Rewrites path-based and `mbd:` links into the app's hash routes. Call this
+ * before the router mounts so universal links and native-scheme launches land
+ * on the right screen.
+ */
+export function normalizeDeepLink(): void {
+  const { protocol, pathname, search, hash, href, origin } = window.location;
+  if (/^(web\+)?mbd:$/i.test(protocol)) {
+    const target = parsePaymentTarget(href);
+    if (target) window.location.replace(pathForTarget(target));
+    return;
+  }
+  if (hash) return;
+
+  const params = new URLSearchParams(search);
+  const raw = params.get("mbd") ?? params.get("target");
+  if (raw) {
+    const target = parsePaymentTarget(raw);
+    if (target) {
+      window.location.replace(pathForTarget(target));
+      return;
+    }
+  }
+
+  if (pathname === "/send" || pathname.endsWith("/send")) {
+    const target = parsePaymentTarget(`${origin}${pathname}${search}`);
+    if (target) window.location.replace(pathForTarget(target));
+    return;
+  }
+  if (/\/pay\/[^/]+$/.test(pathname)) {
+    const target = parsePaymentTarget(`${origin}${pathname}${search}`);
+    if (target) window.location.replace(pathForTarget(target));
+  }
 }
 
 export function buildMabedIntentUri(intentId: string): string {
@@ -57,13 +111,25 @@ export function parsePaymentTarget(raw: string): PaymentTarget | undefined {
   const input = raw.trim();
   if (!input) return undefined;
 
-  if (/^mbd:/i.test(input)) {
-    const rest = input.slice(4).replace(/^\/+/, "");
+  if (/^(web\+)?mbd:/i.test(input)) {
+    const rest = input.replace(/^(web\+)?mbd:/i, "").replace(/^\/+/, "");
     const [pathRaw, queryRaw = ""] = rest.split("?", 2);
     const query = new URLSearchParams(queryRaw);
     if (pathRaw === "pay" || pathRaw.startsWith("pay/")) {
       const intentId = query.get("intent") ?? pathRaw.slice(4);
       return intentId ? { kind: "intent", intentId } : undefined;
+    }
+    if (pathRaw === "send") {
+      const to = query.get("to");
+      return to
+        ? {
+            kind: "address",
+            address: to,
+            amount: query.get("amount") ?? undefined,
+            denom: query.get("denom") ?? undefined,
+            memo: query.get("memo") ?? undefined,
+          }
+        : undefined;
     }
     const address = pathRaw.replace(/^\/+/, "");
     if (!address) return undefined;
@@ -98,6 +164,23 @@ export function parsePaymentTarget(raw: string): PaymentTarget | undefined {
         memo: query.get("memo") ?? undefined,
       };
     }
+    const path = url.pathname.replace(/\/+$/, "");
+    const payMatch = path.match(/\/pay\/([^/]+)$/);
+    if (payMatch) {
+      return { kind: "intent", intentId: decodeURIComponent(payMatch[1]) };
+    }
+    if (path === "/send" || path.endsWith("/send")) {
+      const to = url.searchParams.get("to");
+      if (to) {
+        return {
+          kind: "address",
+          address: to,
+          amount: url.searchParams.get("amount") ?? undefined,
+          denom: url.searchParams.get("denom") ?? undefined,
+          memo: url.searchParams.get("memo") ?? undefined,
+        };
+      }
+    }
     const parts = url.pathname.split("/").filter(Boolean);
     const last = parts[parts.length - 1];
     if (last?.startsWith("mbd1")) {
@@ -107,6 +190,9 @@ export function parsePaymentTarget(raw: string): PaymentTarget | undefined {
     // Fall through: a bare mbd1 address is a valid target.
   }
   if (/^mbd1[a-z0-9]+$/i.test(input)) {
+    return { kind: "address", address: input };
+  }
+  if (/^@[a-z0-9_]{3,20}$/i.test(input)) {
     return { kind: "address", address: input };
   }
   return undefined;

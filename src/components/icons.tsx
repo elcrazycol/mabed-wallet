@@ -26,6 +26,7 @@ import {
   QrCode,
   Repeat,
   RotateCw,
+  ScanLine,
   Search,
   Settings,
   Share,
@@ -49,8 +50,8 @@ export const IconSend = icon(ArrowUp);
 export const IconReceive = icon(ArrowDown);
 export const IconRequest = icon(Plus);
 export const IconHistory = icon(Clock);
-export const IconScan = icon(QrCode);
 export const IconQR = icon(QrCode);
+export const IconScan = icon(ScanLine, 20);
 export const IconPeople = icon(Users);
 export const IconWallet = icon(Wallet);
 export const IconMore = icon(Ellipsis);

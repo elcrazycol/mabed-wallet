@@ -92,6 +92,17 @@ export const ru = {
 
   "actions.send": "Отправить",
   "actions.receive": "Получить",
+  "scan.title": "Сканировать QR",
+  "scan.open": "Сканировать",
+  "scan.hintTitle": "Наведите камеру на QR",
+  "scan.hint": "Ссылка на перевод или счёт откроется сразу.",
+  "scan.manualTitle": "Или вставьте ссылку",
+  "scan.manualPlaceholder": "mbd1…, @ник или ссылка",
+  "scan.cameraTitle": "Камера недоступна",
+  "scan.cameraDenied": "Разрешите доступ к камере в настройках браузера.",
+  "scan.cameraMissing": "На этом устройстве нет камеры.",
+  "scan.cameraError": "Не удалось включить камеру. Вставьте ссылку ниже.",
+  "scan.invalid": "Это не ссылка Mabed. Попробуйте ещё раз.",
   "actions.request": "Запросить",
 
   "send.dockLabel": "К отправке",

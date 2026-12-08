@@ -6200,3 +6200,231 @@ button.settings-row:not(:disabled):hover svg {
 .network-fee strong.is-error {
   color: var(--negative);
 }
+
+/* ------------------------------------------------------------------------- */
+/* QR scanner                                                                */
+/* ------------------------------------------------------------------------- */
+
+.send-island__scan {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-3);
+  transition:
+    background var(--duration-fast) var(--ease-out),
+    color var(--duration-fast) var(--ease-out);
+}
+
+.send-island__scan:hover {
+  background: var(--surface-muted);
+  color: var(--ink);
+}
+
+.scan-page {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding:
+    max(10px, env(safe-area-inset-top)) 20px
+    max(20px, env(safe-area-inset-bottom));
+  background: #071226;
+  color: #f5f9ff;
+}
+
+.scan-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 0 12px;
+  font-size: 13px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.scan-top .back-arrow {
+  color: #f5f9ff;
+}
+
+.scan-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 26px;
+  background:
+    radial-gradient(circle at 50% 35%, #10264a 0%, #050b16 70%);
+}
+
+.scan-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.scan-frame {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(68vw, 270px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 22px;
+  box-shadow: 0 0 0 999px rgb(4 10 20 / 38%);
+}
+
+.scan-frame span {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 3px solid #f5f9ff;
+  border-radius: 10px;
+}
+
+.scan-frame span:nth-child(1) {
+  top: -2px;
+  left: -2px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.scan-frame span:nth-child(2) {
+  top: -2px;
+  right: -2px;
+  border-left: 0;
+  border-bottom: 0;
+}
+
+.scan-frame span:nth-child(3) {
+  bottom: -2px;
+  left: -2px;
+  border-top: 0;
+  border-right: 0;
+}
+
+.scan-frame span:nth-child(4) {
+  right: -2px;
+  bottom: -2px;
+  border-top: 0;
+  border-left: 0;
+}
+
+.scan-error {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 28px;
+  text-align: center;
+}
+
+.scan-error__icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  color: #fbbf24;
+}
+
+.scan-error strong {
+  font-size: 15px;
+}
+
+.scan-error p {
+  margin: 0;
+  max-width: 30ch;
+  color: rgb(245 249 255 / 62%);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.scan-help {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 16px 2px 14px;
+}
+
+.scan-help__icon {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: rgb(255 255 255 / 8%);
+  color: #93c5fd;
+}
+
+.scan-help strong,
+.scan-help small {
+  display: block;
+}
+
+.scan-help strong {
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.scan-help small {
+  margin-top: 2px;
+  color: rgb(245 249 255 / 56%);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.scan-manual {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 14px 15px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 20px;
+  background: rgb(255 255 255 / 6%);
+}
+
+.scan-manual__label {
+  color: rgb(245 249 255 / 54%);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.scan-manual__row {
+  display: flex;
+  gap: 8px;
+}
+
+.scan-manual .input {
+  flex: 1;
+  min-width: 0;
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(255 255 255 / 9%);
+  color: #f5f9ff;
+}
+
+.scan-manual .input::placeholder {
+  color: rgb(245 249 255 / 42%);
+}
+
+.scan-manual__error {
+  margin: 0;
+  color: #fda4af;
+  font-size: 11px;
+  line-height: 1.4;
+}

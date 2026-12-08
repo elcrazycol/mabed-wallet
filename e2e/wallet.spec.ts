@@ -107,6 +107,16 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
     page.getByRole("button", { name: "Платить комиссию самому" }),
   ).toBeVisible();
 
+  // Scan a link manually and land on a prefilled send form.
+  await go(page, "#/send");
+  await page.getByRole("button", { name: "Сканировать", exact: true }).click();
+  await page
+    .getByPlaceholder("mbd1…, @ник или ссылка")
+    .fill(`mbd:${RECIPIENT}?amount=0.002&memo=scan`);
+  await page.getByRole("button", { name: "Сканировать", exact: true }).click();
+  await expect(page.getByText("0,002 MBD")).toBeVisible();
+  await expect(page.locator('input[value="scan"]')).toBeVisible();
+
   // Pay an invoice created by the demo customer.
   const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const output = execFileSync(process.execPath, ["e2e/create-intent.mjs"], {
@@ -122,4 +132,13 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
   await expect(page.getByText(/оплачивает/)).toBeVisible();
   await slide(page);
   await expect(page.getByText("Счёт оплачен")).toBeVisible({ timeout: 20_000 });
+});
+
+
+test("path links redirect into the hash router", async ({ page }) => {
+  await page.goto(
+    "/send?to=mbd1lc02ejm369kgm0pyg27v86rqfpfv8xfv5npv55&amount=0.002&memo=universal",
+  );
+  await expect(page).toHaveURL(/#\/send\?.*amount=0\.002/);
+  await expect(page).toHaveURL(/memo=universal/);
 });

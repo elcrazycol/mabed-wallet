@@ -16,8 +16,8 @@ It consumes `mabed-sdk` and never contains protocol code.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
-- **Next:** fee-sponsor controls, QR camera scanning, push notifications,
-  P-256 passkey signatures and a native Android app.
+- **Next:** push notifications, payee-side subscriptions, P-256 passkey
+  signatures and a native Android app.
 
 ## Run it
 
@@ -64,6 +64,28 @@ pnpm test:e2e
 
 Playwright reuses an already running `pnpm dev` server. If the faucet cooldown
 is active, the first onboarding step waits and retries.
+
+## QR, links and the scanner
+
+The wallet shows QR codes with clean path links:
+
+```text
+https://wallet.example/send?to=mbd1…&amount=0.001&memo=coffee
+https://wallet.example/pay/pi_…
+```
+
+On load these are rewritten into the hash router, so the same URL works as a
+normal web link and as a universal-link target. Existing `#/send` and `#/pay`
+links keep working. `mbd:` and `web+mbd:` links are parsed too when they arrive
+from a native wrapper or are pasted/scanned into the wallet.
+
+The scanner is available from the top header, the sidebar and the recipient
+field in Send. It uses the rear camera, decodes with `jsQR`, and understands
+addresses, `@names`, `mbd:` links, invoice links and plain web links. If camera
+access is unavailable, the same screen accepts a pasted link.
+
+A real `mbd:` OS association needs the native Android app and its intent
+filters; the PWA uses path-based universal links.
 
 ## Environment
 
@@ -227,7 +249,8 @@ history, recovery file, reset and import.
 
 ## Known limits
 
-- QR codes are displayed and links work, but the camera scanner is not wired yet.
+- A real `mbd:` scheme registration needs the native Android app; the PWA uses
+  path links.
 - No push notifications; live updates work while the app is open.
 - No fiat on-ramp, no swap, no PSP, no fiat totals.
 - Contacts are local; they are not synced between devices.

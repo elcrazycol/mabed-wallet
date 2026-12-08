@@ -9,7 +9,7 @@ import {
   IconLock,
   IconMore,
   IconPeople,
-  IconQR,
+  IconScan,
   IconSettings,
   IconWallet,
 } from "./icons.tsx";
@@ -71,6 +71,15 @@ export function Layout() {
               </NavLink>
             );
           })}
+          <NavLink
+            to="/scan"
+            className={({ isActive }) =>
+              `side-link ${isActive ? "side-link--active" : ""}`
+            }
+          >
+            <IconScan size={20} />
+            <span>{t("scan.open")}</span>
+          </NavLink>
         </nav>
 
         <div className="sidebar__footer">
@@ -111,8 +120,8 @@ export function Layout() {
             <IconBack size={22} />
           </button>
         ) : (
-          <NavLink to="/receive" className="icon-btn" aria-label={t("actions.receive")}>
-            <IconQR size={20} />
+          <NavLink to="/scan" className="icon-btn" aria-label={t("scan.open")}>
+            <IconScan size={20} />
           </NavLink>
         )}
         <NavLink to="/settings" className="account-switch">
