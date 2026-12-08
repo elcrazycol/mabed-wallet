@@ -19,6 +19,9 @@ export const config = {
   /** Local-only escape hatch when the browser has no platform authenticator. */
   insecureUnlock:
     env.VITE_ALLOW_INSECURE_UNLOCK === "1" || Boolean(env.DEV),
+  /** Test-only: skip WebAuthn even when a platform authenticator is reported. */
+  forceInsecureUnlock:
+    Boolean(env.DEV) && env.VITE_FORCE_INSECURE_UNLOCK === "1",
   chainId: (env.VITE_CHAIN_ID as string | undefined) ?? "mabed-devnet-1",
 } as const;
 
@@ -31,4 +34,5 @@ export const STORAGE_KEYS = {
   recoveryReady: "mabed.wallet.recovery-ready",
   phraseSeenPrefix: "mabed.wallet.phrase-seen.",
   feeAsset: "mabed.wallet.fee-asset.v1",
+  sponsorPaused: "mabed.wallet.sponsor-paused.v1",
 } as const;

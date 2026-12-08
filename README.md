@@ -11,12 +11,13 @@ It consumes `mabed-sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
   guardian policy, recovery-file checks, the one-time 24-word phrase reveal,
-  guardian recovery with signed approval links and subscriptions are in.
+  guardian recovery with signed approval links, subscriptions, dynamic gas,
+  fee assets and sponsored fees are in.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
-- **Next:** real P-256 passkey signatures (Phase 6), the reference shop, and a
-  native Android app.
+- **Next:** fee-sponsor controls, QR camera scanning, push notifications,
+  P-256 passkey signatures and a native Android app.
 
 ## Run it
 
@@ -47,14 +48,22 @@ On a browser without a platform authenticator the wallet shows a dev-only
 “unlock without biometrics” path. In production, set `VITE_ALLOW_INSECURE_UNLOCK`
 to `0` (it is false in a production build unless explicitly enabled).
 
-The wallet depends on the sibling chain checkout:
+The wallet consumes the published `mabed-sdk` package (`^0.1.1`). The SDK is
+not part of this repository by design; publish it from
+`../maybeblockchain/sdk-ts` when its API changes.
 
-```json
-"mabed-sdk": "file:../maybeblockchain/sdk-ts"
+## End-to-end tests
+
+The suite needs a running devnet, indexer and faucet. It creates a fresh wallet,
+sends a sponsored transfer, opens its receipt, switches the sponsor off, sends
+again and pays an invoice created by the demo customer.
+
+```bash
+pnpm test:e2e
 ```
 
-Before a public release, publish `mabed-sdk` as a versioned package and replace
-the `file:` dependency. The SDK is not part of this repository by design.
+Playwright reuses an already running `pnpm dev` server. If the faucet cooldown
+is active, the first onboarding step waits and retries.
 
 ## Environment
 
@@ -218,7 +227,7 @@ history, recovery file, reset and import.
 
 ## Known limits
 
-- `mabed-sdk` is a local `file:` dependency until the package is published.
+- QR codes are displayed and links work, but the camera scanner is not wired yet.
 - No push notifications; live updates work while the app is open.
 - No fiat on-ramp, no swap, no PSP, no fiat totals.
 - Contacts are local; they are not synced between devices.

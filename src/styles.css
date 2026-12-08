@@ -213,6 +213,10 @@ h3 {
   line-height: 1.5;
 }
 
+.hint--error {
+  color: var(--negative);
+}
+
 .hint--center {
   text-align: center;
 }
@@ -6080,6 +6084,13 @@ button.settings-row:not(:disabled):hover svg {
   padding: 15px 16px;
   border-radius: 22px;
   background: color-mix(in srgb, var(--surface) 58%, var(--bg));
+}
+
+.settings-sponsor__who {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 13.5px;
+  font-weight: 600;
 }
 
 .settings-island--rows {

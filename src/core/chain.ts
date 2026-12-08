@@ -200,15 +200,63 @@ export async function loadFeeSponsor(
   }
 }
 
-/** Applies the best usable fee grant to a signing context, if any. */
+/** Whether the user chose to pay fees from their own balance. */
+export function readSponsorPaused(): boolean {
+  try {
+    return window.localStorage.getItem(STORAGE_KEYS.sponsorPaused) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function writeSponsorPaused(paused: boolean): void {
+  try {
+    if (paused) window.localStorage.setItem(STORAGE_KEYS.sponsorPaused, "1");
+    else window.localStorage.removeItem(STORAGE_KEYS.sponsorPaused);
+  } catch {
+    // Ignore storage failures; the choice still applies to this session.
+  }
+}
+
+/**
+ * Applies the best usable fee grant to a signing context. Returns the grant
+ * even when the user paused sponsorship, so the UI can offer to re-enable it.
+ */
 export async function applyFeeSponsor(
   ctx: MabedContext,
   queries: MabedQueries,
   address: string,
+  active = true,
 ): Promise<FeeGrantInfo | undefined> {
   const sponsor = await loadFeeSponsor(queries, address);
-  setFeeGranter(ctx, sponsor?.granter);
+  setFeeGranter(ctx, active ? sponsor?.granter : undefined);
   return sponsor;
+}
+
+/** Requests a fee allowance from the dev faucet without sending funds. */
+export async function requestFeeSponsor(
+  address: string,
+): Promise<{ tx_hash?: string; exists?: boolean }> {
+  const response = await fetch(`${config.faucet}/sponsor`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ address }),
+  });
+  const body = (await response.json().catch(() => ({}))) as {
+    error?: string;
+    tx_hash?: string;
+    exists?: boolean;
+    retry_after_seconds?: number;
+  };
+  if (!response.ok) {
+    if (body.error === "address cooldown" || body.error === "ip cooldown") {
+      throw new Error(
+        `faucet cooldown: try again in ${body.retry_after_seconds ?? 60}s`,
+      );
+    }
+    throw new Error(body.error ?? `sponsor HTTP ${response.status}`);
+  }
+  return { tx_hash: body.tx_hash, exists: body.exists };
 }
 
 export async function accountExists(

@@ -34,6 +34,7 @@ export function Pay() {
     name,
     assets,
     feeSponsor,
+    sponsorPaused,
     loadIntent,
     pay,
     settle,
@@ -204,7 +205,7 @@ export function Pay() {
   const feeBase = feeEstimate
     ? BigInt(feeEstimate.feeAmount)
     : BigInt(defaultFee().amount[0].amount);
-  const sponsored = Boolean(feeSponsor);
+  const sponsored = Boolean(feeSponsor) && !sponsorPaused;
   const sameDenom = coin?.denom === feeDenom;
   const amountShort =
     canPay && amountBase > balanceBase ? amountBase - balanceBase : 0n;

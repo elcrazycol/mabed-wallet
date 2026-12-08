@@ -35,7 +35,7 @@ export function Send() {
   const { t, lang } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { address, assets, feeSponsor, resolveInput } = useWallet();
+  const { address, assets, feeSponsor, sponsorPaused, resolveInput } = useWallet();
 
   const [initial] = useState<SendFormDraft | undefined>(() => {
     if (params.toString()) {
@@ -178,7 +178,7 @@ export function Send() {
   const feeBase = BigInt(
     feeEstimate?.feeAmount ?? defaultFee().amount[0].amount,
   );
-  const feeCovered = Boolean(feeSponsor);
+  const feeCovered = Boolean(feeSponsor) && !sponsorPaused;
   const sameFeeDenom = asset?.denom === feeDenom;
   const spendable = asset
     ? sameFeeDenom && !feeCovered

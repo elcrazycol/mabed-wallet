@@ -3,8 +3,12 @@ import { useNavigate } from "react-router-dom";
 
 import { IconChevron } from "../components/icons.tsx";
 import { Button, CopyButton, Modal } from "../components/ui.tsx";
+import { config } from "../core/config.ts";
+import { humanizeError } from "../core/errors.ts";
+import { formatBaseUnits, shortAddress } from "../core/format.ts";
 import { useI18n, type Lang, type TranslationKey } from "../i18n/index.tsx";
 import { useTheme, type Theme } from "../state/theme.tsx";
+import { useToast } from "../state/toast.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
 function Row({
@@ -53,18 +57,63 @@ export function Settings() {
     guardians,
     recoveryReady,
     subscriptions,
-    feeSponsor,
     feeOptions,
     feeDenom,
     chooseFeeDenom,
+    feeSponsor,
+    sponsorPaused,
+    setSponsorPaused,
+    requestSponsor,
+    nameForAddress,
     lock,
     reset,
   } = useWallet();
+  const toast = useToast();
   const activeSubscriptions = subscriptions.filter(
     (item) => item.status === "active",
   ).length;
   const navigate = useNavigate();
   const [confirmReset, setConfirmReset] = useState(false);
+  const [sponsorBusy, setSponsorBusy] = useState(false);
+  const [sponsorError, setSponsorError] = useState<string>();
+
+  const sponsorLabel = feeSponsor
+    ? nameForAddress(feeSponsor.granter)
+      ? `@${nameForAddress(feeSponsor.granter)}`
+      : shortAddress(feeSponsor.granter)
+    : "";
+  const sponsorLimit = feeSponsor?.spendLimit?.length
+    ? feeSponsor.spendLimit
+        .map(
+          (coin) =>
+            `${formatBaseUnits(coin.amount, 6, lang)} ${
+              coin.denom === "umbd" ? "MBD" : coin.denom
+            }`,
+        )
+        .join(" + ")
+    : "";
+  const sponsorUntil = feeSponsor?.expiration
+    ? new Intl.DateTimeFormat(lang === "ru" ? "ru-RU" : "en-US", {
+        day: "numeric",
+        month: "long",
+      }).format(new Date(feeSponsor.expiration))
+    : "";
+
+  const askSponsor = async () => {
+    setSponsorBusy(true);
+    setSponsorError(undefined);
+    try {
+      const grant = await requestSponsor();
+      toast.show(
+        grant ? t("settings.sponsorGranted") : t("settings.sponsorNone"),
+        grant ? "success" : "error",
+      );
+    } catch (cause) {
+      setSponsorError(humanizeError(cause, t));
+    } finally {
+      setSponsorBusy(false);
+    }
+  };
 
   return (
     <div className="page page--narrow settings-page">
@@ -107,7 +156,7 @@ export function Settings() {
                   type="button"
                   className={`choice ${feeDenom === option.denom ? "is-active" : ""}`}
                   aria-pressed={feeDenom === option.denom}
-                  disabled={Boolean(feeSponsor)}
+                  disabled={Boolean(feeSponsor) && !sponsorPaused}
                   onClick={() => chooseFeeDenom(option.denom)}
                 >
                   {option.symbol}
@@ -115,8 +164,58 @@ export function Settings() {
               ))}
             </div>
             <p className="hint">
-              {feeSponsor ? t("settings.feeSponsored") : t("settings.feeHint")}
+              {feeSponsor && !sponsorPaused
+                ? t("settings.feeSponsored")
+                : t("settings.feeHint")}
             </p>
+          </div>
+          <div className="settings-island">
+            <span className="send-island__label">{t("settings.sponsor")}</span>
+            {feeSponsor ? (
+              <>
+                <span className="settings-sponsor__who">
+                  {t("settings.sponsorWho", { sponsor: sponsorLabel })}
+                </span>
+                <p className="hint">
+                  {sponsorLimit
+                    ? t("settings.sponsorRemaining", { amount: sponsorLimit })
+                    : null}
+                  {sponsorLimit && sponsorUntil ? " · " : null}
+                  {sponsorUntil
+                    ? t("settings.sponsorUntil", { date: sponsorUntil })
+                    : null}
+                </p>
+                <button
+                  className="text-link"
+                  type="button"
+                  onClick={() => setSponsorPaused(!sponsorPaused)}
+                >
+                  {sponsorPaused
+                    ? t("settings.sponsorEnable")
+                    : t("settings.sponsorDisable")}
+                </button>
+                <p className="hint">{t("settings.sponsorNote")}</p>
+              </>
+            ) : (
+              <>
+                <p className="hint">{t("settings.sponsorNone")}</p>
+                {config.faucetEnabled ? (
+                  <button
+                    className="text-link"
+                    type="button"
+                    onClick={() => void askSponsor()}
+                    disabled={sponsorBusy}
+                  >
+                    {sponsorBusy
+                      ? t("settings.sponsorRequesting")
+                      : t("settings.sponsorRequest")}
+                  </button>
+                ) : null}
+              </>
+            )}
+            {sponsorError ? (
+              <p className="hint hint--error">{sponsorError}</p>
+            ) : null}
           </div>
         </div>
       </section>

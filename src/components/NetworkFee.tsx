@@ -14,7 +14,7 @@ export function NetworkFee({
   loading?: boolean;
   className?: string;
 }) {
-  const { feeSponsor, nameForAddress, assets } = useWallet();
+  const { feeSponsor, sponsorPaused, nameForAddress, assets } = useWallet();
   const { t, lang } = useI18n();
   const fee = estimate?.fee ?? defaultFee();
   const coin = fee.amount[0];
@@ -27,6 +27,7 @@ export function NetworkFee({
   const feeLabel = `${formatBaseUnits(feeAmount, feeDecimals, lang)} ${feeSymbol}`;
   const activeSponsor =
     feeSponsor &&
+    !sponsorPaused &&
     (!feeSponsor.spendLimit ||
       feeSponsor.spendLimit.some((limit) => limit.denom === feeDenom))
       ? feeSponsor

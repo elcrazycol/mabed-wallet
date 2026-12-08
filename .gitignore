@@ -6,3 +6,8 @@ dist/
 !.env.example
 dev-dist/
 .tmp/
+
+# Playwright
+playwright-report/
+test-results/
+blob-report/

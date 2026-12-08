@@ -3,7 +3,7 @@ allowBuilds:
   protobufjs: true
 
 minimumReleaseAgeExclude:
-  - mabed-sdk@0.1.0
+  - mabed-sdk@0.1.0 || 0.1.1
 
 overrides:
   "@scure/base": 2.0.0

@@ -22,6 +22,7 @@ import {
   refundIntent,
   settleIntent,
   setFeeAsset,
+  setFeeGranter,
   signRecoveryApproval as sdkSignRecoveryApproval,
   verifyRecoveryApproval,
   type FeeEstimate,
@@ -37,7 +38,10 @@ import {
   applyFeeSponsor,
   loadFeeOptions,
   readFeePreference,
+  readSponsorPaused,
+  requestFeeSponsor,
   writeFeePreference,
+  writeSponsorPaused,
   claimName,
   connectWallet,
   createRequest,
@@ -142,6 +146,9 @@ interface WalletValue {
   feeOptions: FeeOption[];
   feeDenom: string;
   chooseFeeDenom(denom: string): void;
+  sponsorPaused: boolean;
+  setSponsorPaused(paused: boolean): void;
+  requestSponsor(): Promise<FeeGrantInfo | undefined>;
   quoteFee(
     run: (ctx: MabedContext) => Promise<FeeEstimate>,
   ): Promise<FeeEstimate>;
@@ -253,6 +260,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [name, setName] = useState<NameInfo>();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [feeSponsor, setFeeSponsor] = useState<FeeGrantInfo>();
+  const [sponsorPaused, setSponsorPausedState] = useState(readSponsorPaused);
+  const sponsorPausedRef = useRef(sponsorPaused);
   const [feeOptions, setFeeOptions] = useState<FeeOption[]>([
     {
       denom: "umbd",
@@ -375,6 +384,19 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (ctx) setFeeAsset(ctx, asset);
     },
     [feeOptions],
+  );
+
+  const setSponsorPaused = useCallback(
+    (paused: boolean) => {
+      sponsorPausedRef.current = paused;
+      writeSponsorPaused(paused);
+      setSponsorPausedState(paused);
+      const ctx = ctxRef.current;
+      if (ctx) {
+        setFeeGranter(ctx, !paused && feeSponsor ? feeSponsor.granter : undefined);
+      }
+    },
+    [feeSponsor],
   );
 
   const disconnect = useCallback(() => {
@@ -545,7 +567,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setAssets(nextAssets);
       if (ctxRef.current) {
         setFeeSponsor(
-          await applyFeeSponsor(ctxRef.current, queries, currentAddress),
+          await applyFeeSponsor(
+            ctxRef.current,
+            queries,
+            currentAddress,
+            !sponsorPausedRef.current,
+          ),
         );
       }
       await applyFeeOptions(queries, nextAssets);
@@ -567,6 +594,27 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       setLoading(false);
     }
   }, [address, applyFeeOptions, resolveCounterparties, loadSubscriptionsInto]);
+
+  const requestSponsor = useCallback(async () => {
+    const ctx = ctxRef.current;
+    const queries = queriesRef.current;
+    const current = address;
+    if (!ctx || !queries || !current) throw new Error("wallet is locked");
+    const result = await requestFeeSponsor(current);
+    if (result.tx_hash) {
+      const { waitForTx } = await import("mabed-sdk");
+      await waitForTx(ctx.client, result.tx_hash);
+    }
+    const sponsor = await applyFeeSponsor(
+      ctx,
+      queries,
+      current,
+      !sponsorPausedRef.current,
+    );
+    setFeeSponsor(sponsor);
+    await loadData();
+    return sponsor;
+  }, [address, loadData]);
 
   const scheduleRefresh = useCallback(() => {
     if (refreshTimerRef.current) window.clearTimeout(refreshTimerRef.current);
@@ -617,7 +665,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const activeCtx = ctxRef.current;
       if (activeCtx) {
         setFeeSponsor(
-          await applyFeeSponsor(activeCtx, queries, currentAddress),
+          await applyFeeSponsor(
+            activeCtx,
+            queries,
+            currentAddress,
+            !sponsorPausedRef.current,
+          ),
         );
       }
       const [nextAssets, nextName, nextGuardians, nextPending] =
@@ -662,6 +715,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           connection.ctx,
           connection.queries,
           connection.ctx.address,
+          !sponsorPausedRef.current,
         ),
       );
       if (record) setVault(record);
@@ -766,7 +820,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         }
       }
     }
-    setFeeSponsor(await applyFeeSponsor(ctx, queries, ctx.address));
+    setFeeSponsor(
+      await applyFeeSponsor(
+        ctx,
+        queries,
+        ctx.address,
+        !sponsorPausedRef.current,
+      ),
+    );
     const response = await createAccount(ctx);
     if (response.code !== 0) {
       throw new Error(response.rawLog || `account creation failed: ${response.code}`);
@@ -789,7 +850,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
       onProgress({ key: true, biometric: true });
       let credentialId = "";
-      if (await biometricAvailable()) {
+      if (!config.forceInsecureUnlock && (await biometricAvailable())) {
         credentialId = await registerBiometric(
           options?.displayName?.trim() || "Mabed Wallet",
         );
@@ -833,6 +894,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           connection.ctx,
           connection.queries,
           connection.ctx.address,
+          !sponsorPausedRef.current,
         ),
       );
       const response = await createAccount(connection.ctx);
@@ -1049,7 +1111,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const connection = await connectWallet(mnemonic);
       let credentialId = "";
       try {
-        if (await biometricAvailable()) {
+        if (!config.forceInsecureUnlock && (await biometricAvailable())) {
           credentialId = await registerBiometric("Mabed Wallet");
           setBiometricOk(true);
         } else if (!config.insecureUnlock) {
@@ -1164,7 +1226,14 @@ export function WalletProvider({ children }: { children: ReactNode }) {
           const { waitForTx } = await import("mabed-sdk");
           await waitForTx(ctx.client, faucet.tx_hash);
         }
-        setFeeSponsor(await applyFeeSponsor(ctx, queries, newAddress));
+        setFeeSponsor(
+          await applyFeeSponsor(
+            ctx,
+            queries,
+            newAddress,
+            !sponsorPausedRef.current,
+          ),
+        );
         const created = await createAccount(ctx);
         if (created.code !== 0) {
           throw new Error(created.rawLog || `account creation failed: ${created.code}`);
@@ -1441,7 +1510,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         throw new Error("recovery address mismatch");
       }
       let credentialId = "";
-      if (await biometricAvailable()) {
+      if (!config.forceInsecureUnlock && (await biometricAvailable())) {
         credentialId = await registerBiometric("Mabed Wallet");
         setBiometricOk(true);
       } else if (!config.insecureUnlock) {
@@ -1541,6 +1610,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       feeOptions,
       feeDenom,
       chooseFeeDenom,
+      sponsorPaused,
+      setSponsorPaused,
+      requestSponsor,
       quoteFee,
       history,
       historyDegraded,
@@ -1606,6 +1678,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       feeOptions,
       feeDenom,
       chooseFeeDenom,
+      sponsorPaused,
+      setSponsorPaused,
+      requestSponsor,
       quoteFee,
       history,
       historyDegraded,
