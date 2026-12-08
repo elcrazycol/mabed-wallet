@@ -19,7 +19,7 @@ import {
   type MabedContext,
   type MabedQueries,
   type NameInfo,
-} from "@mabed/sdk";
+} from "mabed-sdk";
 
 import { randomBytes } from "./base64.ts";
 import { config } from "./config.ts";

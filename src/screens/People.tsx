@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { addressFromBytes, type NameInfo } from "@mabed/sdk";
+import { addressFromBytes, type NameInfo } from "mabed-sdk";
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import {

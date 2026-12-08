@@ -5,7 +5,7 @@ import {
   revokeMandate as sdkRevokeMandate,
   type MabedContext,
   type MabedQueries,
-} from "@mabed/sdk";
+} from "mabed-sdk";
 
 import { newOrderId } from "./chain.ts";
 import { subdenomOf } from "./format.ts";

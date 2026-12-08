@@ -3,7 +3,7 @@ import {
   type IndexedIntent,
   type IndexedTransfer,
   type IndexerClient,
-} from "@mabed/sdk";
+} from "mabed-sdk";
 
 export type HistoryKind =
   | "sent"

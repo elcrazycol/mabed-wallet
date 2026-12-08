@@ -27,7 +27,7 @@ import {
   type MabedContext,
   type MabedQueries,
   type NameInfo,
-} from "@mabed/sdk";
+} from "mabed-sdk";
 
 import {
   accountExists,
@@ -658,7 +658,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         const faucet = await requestFaucet(ctx.address);
         if (faucet.tx_hash) {
           // Wait for the faucet transfer before paying the creation fee.
-          const { waitForTx } = await import("@mabed/sdk");
+          const { waitForTx } = await import("mabed-sdk");
           await waitForTx(ctx.client, faucet.tx_hash);
         }
       } catch (cause) {
@@ -711,7 +711,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         try {
           const faucet = await requestFaucet(connection.ctx.address);
           if (faucet.tx_hash) {
-            const { waitForTx } = await import("@mabed/sdk");
+            const { waitForTx } = await import("mabed-sdk");
             await waitForTx(connection.ctx.client, faucet.tx_hash);
           }
         } catch (cause) {
@@ -1049,7 +1049,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
         if (!config.faucetEnabled) throw new Error("recovery-needs-funds");
         const faucet = await requestFaucet(newAddress);
         if (faucet.tx_hash) {
-          const { waitForTx } = await import("@mabed/sdk");
+          const { waitForTx } = await import("mabed-sdk");
           await waitForTx(ctx.client, faucet.tx_hash);
         }
         const created = await createAccount(ctx);
@@ -1066,7 +1066,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       if (!config.faucetEnabled) throw new Error("recovery-needs-funds");
       const faucet = await requestFaucet(newAddress);
       if (faucet.tx_hash) {
-        const { waitForTx } = await import("@mabed/sdk");
+        const { waitForTx } = await import("mabed-sdk");
         await waitForTx(ctx.client, faucet.tx_hash);
       }
     },

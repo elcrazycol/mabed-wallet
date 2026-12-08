@@ -4,7 +4,7 @@ import {
   addressFromBytes,
   IntentStatus,
   type IntentInfo,
-} from "@mabed/sdk";
+} from "mabed-sdk";
 
 import { PageHeader } from "../components/PageHeader.tsx";
 import { SlideToConfirm } from "../components/SlideToConfirm.tsx";

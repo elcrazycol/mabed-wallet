@@ -5,7 +5,7 @@ import { AssetSelect } from "../components/AssetSelect.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import { IconArrowRight, IconCheck } from "../components/icons.tsx";
 import { Button, EmptyState, Spinner } from "../components/ui.tsx";
-import { addressFromBytes, addressToBytes, type NameInfo } from "@mabed/sdk";
+import { addressFromBytes, addressToBytes, type NameInfo } from "mabed-sdk";
 import {
   formatBaseUnits,
   parseAmount,

@@ -7,7 +7,7 @@ on-chain `@names`, QR payment links and a human-readable history.
 
 This repository is intentionally separate from the chain. The chain owns
 consensus, accounts, assets and names; the wallet owns the consumer experience.
-It consumes `@mabed/sdk` and never contains protocol code.
+It consumes `mabed-sdk` and never contains protocol code.
 
 - **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
   guardian policy, recovery-file checks, the one-time 24-word phrase reveal,
@@ -50,10 +50,10 @@ to `0` (it is false in a production build unless explicitly enabled).
 The wallet depends on the sibling chain checkout:
 
 ```json
-"@mabed/sdk": "file:../maybeblockchain/sdk-ts"
+"mabed-sdk": "file:../maybeblockchain/sdk-ts"
 ```
 
-Before a public release, publish `@mabed/sdk` as a versioned package and replace
+Before a public release, publish `mabed-sdk` as a versioned package and replace
 the `file:` dependency. The SDK is not part of this repository by design.
 
 ## Environment
@@ -218,7 +218,7 @@ history, recovery file, reset and import.
 
 ## Known limits
 
-- `@mabed/sdk` is a local `file:` dependency until the package is published.
+- `mabed-sdk` is a local `file:` dependency until the package is published.
 - No push notifications; live updates work while the app is open.
 - No fiat on-ramp, no swap, no PSP, no fiat totals.
 - Contacts are local; they are not synced between devices.
