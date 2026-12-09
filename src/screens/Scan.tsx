@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import jsQR from "jsqr";
 
-import { IconBack, IconWarning } from "../components/icons.tsx";
+import { IconBack } from "../components/icons.tsx";
 import { Button, Spinner } from "../components/ui.tsx";
 import { parsePaymentTarget, routeForTarget } from "../core/links.ts";
 import { useI18n } from "../i18n/index.tsx";
@@ -156,9 +156,6 @@ export function Scan() {
             />
           ) : (
             <div className="scan-error">
-              <span className="scan-error__icon">
-                <IconWarning size={23} />
-              </span>
               <strong>{t("scan.cameraTitle")}</strong>
               <p>{cameraError}</p>
             </div>

@@ -6305,17 +6305,6 @@ button.settings-row:not(:disabled):hover svg {
   text-align: center;
 }
 
-.scan-error__icon {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  margin-bottom: 2px;
-  border-radius: 50%;
-  background: var(--brand-soft);
-  color: var(--brand);
-}
-
 .scan-error strong {
   font-size: 15px;
 }
