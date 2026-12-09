@@ -24,7 +24,7 @@ export function Layout() {
   const { name, address, lock } = useWallet();
   const location = useLocation();
   const navigate = useNavigate();
-  const showBack = !["/", "/people", "/settings"].includes(location.pathname);
+  const showBack = location.pathname !== "/";
   const backTo = location.pathname.startsWith("/settings/")
     ? "/settings"
     : location.pathname.startsWith("/subscriptions/")
