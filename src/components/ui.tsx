@@ -5,6 +5,7 @@ import {
   type ButtonHTMLAttributes,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 
 import { copyText } from "../core/links.ts";
 import { useToast } from "../state/toast.tsx";
@@ -109,7 +110,7 @@ export function Modal({
   }, [mounted, onClose]);
 
   if (!mounted) return null;
-  return (
+  return createPortal(
     <div
       className={`modal ${closing ? "is-closing" : ""}`}
       role="presentation"
@@ -134,7 +135,8 @@ export function Modal({
         <div className="modal__body">{children}</div>
         {footer ? <div className="modal__footer">{footer}</div> : null}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

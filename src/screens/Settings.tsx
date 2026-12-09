@@ -1,7 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { IconChevron } from "../components/icons.tsx";
+import {
+  IconCheck,
+  IconChevron,
+} from "../components/icons.tsx";
+import { PageHeader } from "../components/PageHeader.tsx";
 import { Button, CopyButton, Modal } from "../components/ui.tsx";
 import { config } from "../core/config.ts";
 import { humanizeError } from "../core/errors.ts";
@@ -11,29 +15,36 @@ import { useTheme, type Theme } from "../state/theme.tsx";
 import { useToast } from "../state/toast.tsx";
 import { useWallet } from "../state/wallet.tsx";
 
+type Picker = "lang" | "theme" | "fee";
+
 function Row({
   label,
   value,
+  note,
   onClick,
-  mono = false,
+  chevron = true,
+  danger = false,
 }: {
   label: string;
-  value: string;
+  value?: string;
+  note?: string;
   onClick?: () => void;
-  mono?: boolean;
+  chevron?: boolean;
+  danger?: boolean;
 }) {
   return (
     <button
-      className="settings-row"
+      className={`settings-row ${danger ? "settings-row--danger" : ""}`}
       onClick={onClick}
       disabled={!onClick}
       type="button"
     >
-      <span className="settings-row__label">{label}</span>
-      <span className={`settings-row__value ${mono ? "mono" : ""}`}>
-        {value}
+      <span className="settings-row__text">
+        <span className="settings-row__label">{label}</span>
+        {note ? <small className="settings-row__note">{note}</small> : null}
       </span>
-      {onClick ? <IconChevron size={15} /> : null}
+      {value ? <span className="settings-row__value">{value}</span> : null}
+      {onClick && chevron ? <IconChevron size={15} /> : null}
     </button>
   );
 }
@@ -69,14 +80,18 @@ export function Settings() {
     reset,
   } = useWallet();
   const toast = useToast();
+  const navigate = useNavigate();
   const activeSubscriptions = subscriptions.filter(
     (item) => item.status === "active",
   ).length;
-  const navigate = useNavigate();
+
+  const [picker, setPicker] = useState<Picker | null>(null);
+  const [sponsorOpen, setSponsorOpen] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const [sponsorBusy, setSponsorBusy] = useState(false);
   const [sponsorError, setSponsorError] = useState<string>();
 
+  const feeOption = feeOptions.find((option) => option.denom === feeDenom);
   const sponsorLabel = feeSponsor
     ? nameForAddress(feeSponsor.granter)
       ? `@${nameForAddress(feeSponsor.granter)}`
@@ -98,6 +113,16 @@ export function Settings() {
         month: "long",
       }).format(new Date(feeSponsor.expiration))
     : "";
+  const initial = name?.name?.[0]?.toUpperCase() ?? "M";
+
+  const feeLocked = Boolean(feeSponsor) && !sponsorPaused;
+  const languageLabel = lang === "ru" ? "Русский" : "English";
+  const themeLabel =
+    theme === "system"
+      ? t("settings.theme.system")
+      : theme === "light"
+        ? t("settings.theme.light")
+        : t("settings.theme.dark");
 
   const askSponsor = async () => {
     setSponsorBusy(true);
@@ -108,6 +133,7 @@ export function Settings() {
         grant ? t("settings.sponsorGranted") : t("settings.sponsorNone"),
         grant ? "success" : "error",
       );
+      setSponsorOpen(false);
     } catch (cause) {
       setSponsorError(humanizeError(cause, t));
     } finally {
@@ -115,14 +141,64 @@ export function Settings() {
     }
   };
 
+  const pickerTitle =
+    picker === "lang"
+      ? t("settings.language")
+      : picker === "theme"
+        ? t("settings.theme")
+        : t("settings.fee");
+
+  const pickerOptions =
+    picker === "lang"
+      ? [
+          { value: "ru", label: "Русский", apply: () => setLang("ru" as Lang) },
+          { value: "en", label: "English", apply: () => setLang("en" as Lang) },
+        ]
+      : picker === "theme"
+        ? [
+            {
+              value: "system",
+              label: t("settings.theme.system"),
+              apply: () => setTheme("system" as Theme),
+            },
+            {
+              value: "light",
+              label: t("settings.theme.light"),
+              apply: () => setTheme("light" as Theme),
+            },
+            {
+              value: "dark",
+              label: t("settings.theme.dark"),
+              apply: () => setTheme("dark" as Theme),
+            },
+          ]
+        : feeOptions.map((option) => ({
+            value: option.denom,
+            label: option.symbol,
+            note: option.name,
+            apply: () => chooseFeeDenom(option.denom),
+          }));
+
+  const pickerValue =
+    picker === "lang" ? lang : picker === "theme" ? theme : feeDenom;
+
   return (
     <div className="page page--narrow settings-page">
+      <PageHeader title={t("settings.title")} />
+
       <section className="settings-island settings-profile">
-        <span className="send-island__label">{t("settings.account")}</span>
-        <span className="settings-profile__name">
-          {name ? `@${name.name}` : t("settings.nameNone")}
-        </span>
-        <span className="settings-profile__address mono">{address}</span>
+        <div className="settings-profile__top">
+          <span className="avatar avatar--large">{initial}</span>
+          <div className="settings-profile__identity">
+            <span className="settings-profile__label">
+              {t("settings.account")}
+            </span>
+            <strong className="settings-profile__name">
+              {name ? `@${name.name}` : t("settings.nameNone")}
+            </strong>
+            <span className="settings-profile__address mono">{address}</span>
+          </div>
+        </div>
         <div className="settings-profile__actions">
           <CopyButton value={address ?? ""} label={t("settings.copyAddress")} />
           <button
@@ -139,90 +215,38 @@ export function Settings() {
         <div className="section__head">
           <h2 className="section__title">{t("settings.payments")}</h2>
         </div>
-        <div className="send-form">
-          <div className="settings-island settings-island--rows">
-            <Row
-              label={t("subscriptions.title")}
-              value={activeSubscriptionsLabel(activeSubscriptions, t)}
-              onClick={() => navigate("/subscriptions")}
-            />
-          </div>
-          <div className="settings-island">
-            <span className="send-island__label">{t("settings.fee")}</span>
-            <div className="choice-row">
-              {feeOptions.map((option) => (
-                <button
-                  key={option.denom}
-                  type="button"
-                  className={`choice ${feeDenom === option.denom ? "is-active" : ""}`}
-                  aria-pressed={feeDenom === option.denom}
-                  disabled={Boolean(feeSponsor) && !sponsorPaused}
-                  onClick={() => chooseFeeDenom(option.denom)}
-                >
-                  {option.symbol}
-                </button>
-              ))}
-            </div>
-            <p className="hint">
-              {feeSponsor && !sponsorPaused
+        <div className="settings-island settings-island--rows">
+          <Row
+            label={t("subscriptions.title")}
+            value={activeSubscriptionsLabel(activeSubscriptions, t)}
+            onClick={() => navigate("/subscriptions")}
+          />
+          <Row
+            label={t("settings.fee")}
+            value={feeOption?.symbol ?? feeDenom}
+            note={
+              feeLocked
                 ? t("settings.feeSponsored")
-                : t("settings.feeHint")}
-            </p>
-          </div>
-          <div className="settings-island">
-            <span className="send-island__label">{t("settings.sponsor")}</span>
-            {feeSponsor ? (
-              <>
-                <span className="settings-sponsor__who">
-                  {t("settings.sponsorWho", { sponsor: sponsorLabel })}
-                </span>
-                <p className="hint">
-                  {sponsorLimit
-                    ? t("settings.sponsorRemaining", { amount: sponsorLimit })
-                    : null}
-                  {sponsorLimit && sponsorUntil ? " · " : null}
-                  {sponsorUntil
-                    ? t("settings.sponsorUntil", { date: sponsorUntil })
-                    : null}
-                </p>
-                <button
-                  className="text-link"
-                  type="button"
-                  onClick={() => setSponsorPaused(!sponsorPaused)}
-                >
-                  {sponsorPaused
-                    ? t("settings.sponsorEnable")
-                    : t("settings.sponsorDisable")}
-                </button>
-                <p className="hint">{t("settings.sponsorNote")}</p>
-              </>
-            ) : (
-              <>
-                <p className="hint">{t("settings.sponsorNone")}</p>
-                {config.faucetEnabled ? (
-                  <button
-                    className="text-link"
-                    type="button"
-                    onClick={() => void askSponsor()}
-                    disabled={sponsorBusy}
-                  >
-                    {sponsorBusy
-                      ? t("settings.sponsorRequesting")
-                      : t("settings.sponsorRequest")}
-                  </button>
-                ) : null}
-              </>
-            )}
-            {sponsorError ? (
-              <p className="hint hint--error">{sponsorError}</p>
-            ) : null}
-          </div>
+                : t("settings.feeHint")
+            }
+            onClick={feeLocked ? undefined : () => setPicker("fee")}
+          />
+          <Row
+            label={t("settings.sponsor")}
+            value={feeSponsor ? sponsorLabel : t("settings.sponsorNoneValue")}
+            note={
+              feeSponsor
+                ? [sponsorLimit, sponsorUntil].filter(Boolean).join(" · ")
+                : t("settings.sponsorNone")
+            }
+            onClick={() => setSponsorOpen(true)}
+          />
         </div>
       </section>
 
       <section className="section">
         <div className="section__head">
-          <h2 className="section__title">{t("settings.recovery")}</h2>
+          <h2 className="section__title">{t("settings.security")}</h2>
         </div>
         <div className="settings-island settings-island--rows">
           <Row
@@ -251,78 +275,124 @@ export function Settings() {
 
       <section className="section">
         <div className="section__head">
-          <h2 className="section__title">{t("settings.appearance")}</h2>
+          <h2 className="section__title">{t("settings.app")}</h2>
         </div>
-        <div className="send-form">
-          <div className="settings-island">
-            <span className="send-island__label">
-              {t("settings.language")}
-            </span>
-            <div className="choice-row">
-              {(
-                [
-                  ["ru", "Русский"],
-                  ["en", "English"],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  className={`choice ${lang === value ? "is-active" : ""}`}
-                  type="button"
-                  aria-pressed={lang === value}
-                  onClick={() => setLang(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="settings-island">
-            <span className="send-island__label">{t("settings.theme")}</span>
-            <div className="choice-row">
-              {(
-                [
-                  ["system", t("settings.theme.system")],
-                  ["light", t("settings.theme.light")],
-                  ["dark", t("settings.theme.dark")],
-                ] as const
-              ).map(([value, label]) => (
-                <button
-                  key={value}
-                  className={`choice ${theme === value ? "is-active" : ""}`}
-                  type="button"
-                  aria-pressed={theme === value}
-                  onClick={() => setTheme(value)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
+        <div className="settings-island settings-island--rows">
+          <Row
+            label={t("settings.language")}
+            value={languageLabel}
+            onClick={() => setPicker("lang")}
+          />
+          <Row
+            label={t("settings.theme")}
+            value={themeLabel}
+            onClick={() => setPicker("theme")}
+          />
+          <Row label={t("settings.version")} value="0.0.1" />
         </div>
       </section>
 
       <section className="section">
         <div className="section__head">
-          <h2 className="section__title">{t("settings.about")}</h2>
+          <h2 className="section__title">{t("settings.session")}</h2>
         </div>
         <div className="settings-island settings-island--rows">
-          <Row label={t("settings.version")} value="0.0.1" />
+          <Row
+            label={t("settings.lock")}
+            onClick={lock}
+            chevron={false}
+          />
+          <Row
+            label={t("settings.reset")}
+            onClick={() => setConfirmReset(true)}
+            chevron={false}
+            danger
+          />
         </div>
       </section>
 
-      <div className="settings-actions">
-        <button className="text-link" type="button" onClick={lock}>
-          {t("settings.lock")}
-        </button>
-        <button
-          className="text-link text-link--danger"
-          type="button"
-          onClick={() => setConfirmReset(true)}
-        >
-          {t("settings.reset")}
-        </button>
-      </div>
+      <Modal
+        open={picker !== null}
+        onClose={() => setPicker(null)}
+        title={pickerTitle}
+      >
+        <div className="picker-list">
+          {pickerOptions.map((option) => {
+            const active = option.value === pickerValue;
+            return (
+              <button
+                key={option.value}
+                className={`picker-option ${active ? "is-active" : ""}`}
+                type="button"
+                onClick={() => {
+                  option.apply();
+                  setPicker(null);
+                }}
+              >
+                <span className="picker-option__text">
+                  <strong>{option.label}</strong>
+                  {"note" in option && option.note ? (
+                    <small>{option.note}</small>
+                  ) : null}
+                </span>
+                {active ? <IconCheck size={17} /> : null}
+              </button>
+            );
+          })}
+        </div>
+      </Modal>
+
+      <Modal
+        open={sponsorOpen}
+        onClose={() => {
+          setSponsorOpen(false);
+          setSponsorError(undefined);
+        }}
+        title={t("settings.sponsor")}
+      >
+        {feeSponsor ? (
+          <div className="sponsor-summary">
+            <span className="sponsor-summary__label">
+              {t("settings.sponsorWho", { sponsor: sponsorLabel })}
+            </span>
+            <strong className="sponsor-summary__value">
+              {[sponsorLimit, sponsorUntil].filter(Boolean).join(" · ")}
+            </strong>
+            <Button
+              variant={sponsorPaused ? "primary" : "secondary"}
+              size="md"
+              className="btn--full"
+              onClick={() => {
+                setSponsorPaused(!sponsorPaused);
+                setSponsorOpen(false);
+              }}
+            >
+              {sponsorPaused
+                ? t("settings.sponsorEnable")
+                : t("settings.sponsorDisable")}
+            </Button>
+            <p className="hint">{t("settings.sponsorNote")}</p>
+          </div>
+        ) : (
+          <div className="sponsor-summary">
+            <p className="hint">{t("settings.sponsorNone")}</p>
+            {config.faucetEnabled ? (
+              <Button
+                variant="primary"
+                size="md"
+                className="btn--full"
+                loading={sponsorBusy}
+                onClick={() => void askSponsor()}
+              >
+                {sponsorBusy
+                  ? t("settings.sponsorRequesting")
+                  : t("settings.sponsorRequest")}
+              </Button>
+            ) : null}
+          </div>
+        )}
+        {sponsorError ? <p className="hint hint--error">{sponsorError}</p> : null}
+      </Modal>
 
       <Modal
         open={confirmReset}

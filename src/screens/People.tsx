@@ -1,20 +1,23 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { addressFromBytes, type NameInfo,
-  estimateClaimName,
-} from "mabed-sdk";
+import { addressFromBytes, estimateClaimName, type NameInfo } from "mabed-sdk";
 
 import { FeeQuote } from "../components/FeeQuote.tsx";
 import { PageHeader } from "../components/PageHeader.tsx";
 import {
-  IconCheck,
+  IconClose,
   IconPeople,
   IconPlus,
   IconSearch,
   IconSend,
   IconWarning,
 } from "../components/icons.tsx";
-import { Button, CopyButton, EmptyState, Field, Modal } from "../components/ui.tsx";
+import {
+  Button,
+  CopyButton,
+  Field,
+  Modal,
+} from "../components/ui.tsx";
 import { humanizeError } from "../core/errors.ts";
 import { shortAddress } from "../core/format.ts";
 import { buildWebSendLink } from "../core/links.ts";
@@ -138,6 +141,7 @@ export function People() {
   };
 
   const searchResult = found ? addressFromBytes(found.owner) : "";
+  const initial = name?.name?.[0]?.toUpperCase() ?? "M";
 
   return (
     <div className="page">
@@ -152,21 +156,26 @@ export function People() {
       />
 
       {name ? (
-        <div className="profile-card">
-          <div className="profile-card__head">
-            <span className="profile-card__label">{t("people.ownName")}</span>
-            <span className="badge badge--active">on-chain</span>
+        <section className="settings-island people-self">
+          <div className="people-self__head">
+            <span className="avatar avatar--large">{initial}</span>
+            <div className="people-self__identity">
+              <span className="people-self__label">{t("people.ownName")}</span>
+              <strong className="people-self__name">@{name.name}</strong>
+              <span className="people-self__address mono">{address}</span>
+            </div>
           </div>
-          <div className="profile-card__name">@{name.name}</div>
-          <div className="profile-card__address mono">{address}</div>
-          <div className="profile-card__actions">
+          <div className="people-self__actions">
             <CopyButton
               value={buildWebSendLink(address ?? "")}
               label={t("people.copyLink")}
             />
             {releaseConfirm ? (
               <span className="confirm-inline">
-                <button className="text-link" onClick={() => setReleaseConfirm(false)}>
+                <button
+                  className="text-link"
+                  onClick={() => setReleaseConfirm(false)}
+                >
                   {t("common.cancel")}
                 </button>
                 <button
@@ -184,44 +193,46 @@ export function People() {
                 </button>
               </span>
             ) : (
-              <button className="text-link text-link--muted" onClick={() => setReleaseConfirm(true)}>
+              <button
+                className="text-link text-link--muted"
+                onClick={() => setReleaseConfirm(true)}
+              >
                 {t("people.releaseName")}
               </button>
             )}
           </div>
-        </div>
+        </section>
       ) : (
-        <div className="form-card form-card--compact">
-          <Field
-            label={t("people.ownName")}
-            hint={t("people.nameRules")}
-            error={claimError}
-          >
-            <div className="input-with-prefix">
-              <span>@</span>
-              <input
-                className="input"
-                value={nameDraft}
-                onChange={(event) =>
-                  setNameDraft(
-                    event.target.value
-                      .toLowerCase()
-                      .replace(/[^a-z0-9_]/g, "")
-                      .slice(0, 20),
-                  )
-                }
-                placeholder="anna"
-                spellCheck={false}
-                autoCapitalize="none"
-              />
-            </div>
-          </Field>
+        <section className="settings-island people-claim">
+          <div className="people-claim__head">
+            <span className="people-claim__label">{t("people.ownName")}</span>
+            <p className="hint">{t("people.nameRules")}</p>
+          </div>
+          <label className="people-claim__field">
+            <span className="people-claim__prefix">@</span>
+            <input
+              className="people-claim__input"
+              value={nameDraft}
+              onChange={(event) =>
+                setNameDraft(
+                  event.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9_]/g, "")
+                    .slice(0, 20),
+                )
+              }
+              placeholder="anna"
+              spellCheck={false}
+              autoCapitalize="none"
+            />
+          </label>
           {nameDraft.length >= 3 ? (
             <FeeQuote
               quote={(ctx) => estimateClaimName(ctx, nameDraft)}
               deps={[nameDraft]}
             />
           ) : null}
+          {claimError ? <p className="hint hint--error">{claimError}</p> : null}
           <Button
             variant="primary"
             size="md"
@@ -232,8 +243,7 @@ export function People() {
           >
             {claiming ? t("people.claiming") : t("people.claim")}
           </Button>
-          <p className="hint">{t("people.nameRules")}</p>
-        </div>
+        </section>
       )}
 
       <section className="section">
@@ -241,17 +251,17 @@ export function People() {
           <h2 className="section__title">{t("people.search")}</h2>
         </div>
         <form
-          className="search-row"
+          className="people-search"
           onSubmit={(event) => {
             event.preventDefault();
             void search();
           }}
         >
-          <span className="search-row__icon">
+          <span className="people-search__icon">
             <IconSearch size={17} />
           </span>
           <input
-            className="input"
+            className="people-search__input"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder={t("people.searchPlaceholder")}
@@ -262,33 +272,38 @@ export function People() {
             {t("people.searchButton")}
           </Button>
         </form>
-        {searchError ? <div className="banner banner--muted">{searchError}</div> : null}
+        {searchError ? <p className="hint hint--error">{searchError}</p> : null}
         {found ? (
-          <div className="person-card">
-            <span className="avatar avatar--small">{found.name[0]?.toUpperCase()}</span>
-            <div className="person-card__main">
-              <span className="person-card__name">@{found.name}</span>
-              <span className="person-card__address">{shortAddress(searchResult)}</span>
+          <div className="people-row">
+            <span className="avatar avatar--small">
+              {found.name[0]?.toUpperCase()}
+            </span>
+            <div className="people-row__main">
+              <span className="people-row__name">@{found.name}</span>
+              <span className="people-row__meta">
+                {shortAddress(searchResult)}
+              </span>
             </div>
-            <div className="person-card__actions">
-              <Button
-                variant="secondary"
-                size="sm"
+            <div className="people-row__actions">
+              <button
+                className="people-row__action"
+                type="button"
+                aria-label={t("people.send")}
                 onClick={() => navigate(`/send?to=@${found.name}`)}
               >
-                <IconSend size={15} />
-                {t("people.send")}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
+                <IconSend size={17} />
+              </button>
+              <button
+                className="people-row__action"
+                type="button"
+                aria-label={t("people.add")}
                 onClick={() => {
                   add(`@${found.name}`, searchResult);
                   toast.show(t("send.contactSaved"), "success");
                 }}
               >
-                {t("people.add")}
-              </Button>
+                <IconPlus size={17} />
+              </button>
             </div>
           </div>
         ) : null}
@@ -300,43 +315,61 @@ export function People() {
           <span className="muted">{contacts.length}</span>
         </div>
         {contacts.length === 0 ? (
-          <EmptyState
-            title={t("people.noContacts")}
-            action={
-              <Button variant="secondary" size="sm" onClick={() => setAddOpen(true)}>
-                {t("people.add")}
-              </Button>
-            }
-          />
+          <div className="settings-island people-empty">
+            <div className="people-empty__head">
+              <span className="people-empty__icon">
+                <IconPeople size={20} />
+              </span>
+              <div className="people-empty__text">
+                <strong>{t("people.noContacts")}</strong>
+                <p className="hint">{t("people.emptyHint")}</p>
+              </div>
+            </div>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => setAddOpen(true)}
+            >
+              {t("people.add")}
+            </Button>
+          </div>
         ) : (
-          <div className="list list--card">
+          <div className="people-list">
             {contacts.map((contact) => (
-              <div className="person-card" key={contact.id}>
+              <div className="people-row" key={contact.id}>
                 <span className="avatar avatar--small">
                   {(contact.name[0] ?? "?").toUpperCase()}
                 </span>
-                <div className="person-card__main">
-                  <span className="person-card__name">{contact.name}</span>
-                  <span className="person-card__address">
+                <div className="people-row__main">
+                  <span className="people-row__name">{contact.name}</span>
+                  <span className="people-row__meta">
                     {shortAddress(contact.address)}
                   </span>
                 </div>
-                <div className="person-card__actions">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => navigate(`/send?to=${encodeURIComponent(contact.address)}`)}
-                  >
-                    <IconSend size={15} />
-                    {t("people.send")}
-                  </Button>
+                <div className="people-row__actions">
                   <button
-                    className="text-link text-link--muted"
+                    className="people-row__action"
+                    type="button"
+                    aria-label={t("people.send")}
+                    onClick={() =>
+                      navigate(
+                        `/send?to=${encodeURIComponent(contact.address)}`,
+                      )
+                    }
+                  >
+                    <IconSend size={17} />
+                  </button>
+                  <button
+                    className="people-row__action people-row__action--danger"
+                    type="button"
+                    aria-label={t("people.remove")}
                     onClick={() => {
-                      if (window.confirm(t("people.removeConfirm"))) remove(contact.id);
+                      if (window.confirm(t("people.removeConfirm"))) {
+                        remove(contact.id);
+                      }
                     }}
                   >
-                    {t("people.remove")}
+                    <IconClose size={16} />
                   </button>
                 </div>
               </div>
@@ -350,35 +383,38 @@ export function People() {
           <div className="section__head">
             <h2 className="section__title">{t("people.recent")}</h2>
           </div>
-          <div className="list list--card">
+          <div className="people-list">
             {recent.map((item) => {
               const label = nameForAddress(item.counterparty);
               return (
                 <button
-                  className="person-card person-card--button"
+                  className="people-row people-row--button"
                   key={item.id}
-                  onClick={() => navigate(`/send?to=${encodeURIComponent(item.counterparty ?? "")}`)}
+                  type="button"
+                  onClick={() =>
+                    navigate(
+                      `/send?to=${encodeURIComponent(item.counterparty ?? "")}`,
+                    )
+                  }
                 >
                   <span className="avatar avatar--small">
                     {label ? label[0]?.toUpperCase() : <IconPeople size={15} />}
                   </span>
-                  <div className="person-card__main">
-                    <span className="person-card__name">
+                  <div className="people-row__main">
+                    <span className="people-row__name">
                       {label ? `@${label}` : t("people.recipient")}
                     </span>
-                    <span className="person-card__address">
+                    <span className="people-row__meta">
                       {shortAddress(item.counterparty ?? "")}
                     </span>
                   </div>
-                  <IconSend size={16} />
+                  <IconSend size={17} />
                 </button>
               );
             })}
           </div>
         </section>
-      ) : (
-        <EmptyState title={t("people.noRecent")} />
-      )}
+      ) : null}
 
       <Modal
         open={addOpen}
@@ -389,7 +425,11 @@ export function People() {
             <Button variant="ghost" onClick={() => setAddOpen(false)}>
               {t("common.cancel")}
             </Button>
-            <Button variant="primary" loading={contactBusy} onClick={() => void saveContact()}>
+            <Button
+              variant="primary"
+              loading={contactBusy}
+              onClick={() => void saveContact()}
+            >
               {t("people.save")}
             </Button>
           </>

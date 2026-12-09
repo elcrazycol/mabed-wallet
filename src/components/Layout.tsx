@@ -7,7 +7,6 @@ import {
   IconBack,
   IconChevronDown,
   IconLock,
-  IconMore,
   IconPeople,
   IconScan,
   IconSettings,
@@ -17,7 +16,7 @@ import {
 const navItems = [
   { to: "/", labelKey: "nav.wallet" as const, icon: IconWallet, end: true },
   { to: "/people", labelKey: "nav.people" as const, icon: IconPeople, end: false },
-  { to: "/settings", labelKey: "nav.more" as const, icon: IconMore, end: false },
+  { to: "/settings", labelKey: "nav.more" as const, icon: IconSettings, end: false },
 ];
 
 export function Layout() {
@@ -124,7 +123,7 @@ export function Layout() {
             <IconScan size={20} />
           </NavLink>
         )}
-        <NavLink to="/settings" className="account-switch">
+        <NavLink to="/people" className="account-switch">
           <span className="avatar avatar--small">{initial}</span>
           <span className="account-switch__text">
             <strong>{name ? `@${name.name}` : "Mabed Wallet"}</strong>
@@ -143,24 +142,7 @@ export function Layout() {
         </div>
       </main>
 
-      <nav className="bottom-nav" aria-label="Разделы">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.end}
-              className={({ isActive }) =>
-                `bottom-link ${isActive ? "bottom-link--active" : ""}`
-              }
-            >
-              <Icon size={21} />
-              <span>{t(item.labelKey)}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
+
     </div>
   );
 }

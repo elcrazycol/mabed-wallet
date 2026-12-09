@@ -57,8 +57,9 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
 
   // The faucet grants a fee allowance, so the new account is sponsored.
   await go(page, "#/settings");
-  await expect(page.getByText("Спонсорство")).toBeVisible();
+  await page.getByRole("button", { name: /^Спонсорство/ }).click();
   await expect(page.getByText(/Комиссии оплачивает/)).toBeVisible();
+  await page.getByRole("button", { name: "Закрыть" }).click();
 
   // Sponsored send: the fee row shows the real fee and 0 MBD for the user.
   await go(page, `#/send?to=${RECIPIENT}&amount=0.001`);
@@ -86,10 +87,13 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
 
   // Pause the sponsor: the next fee is charged from the wallet balance.
   await go(page, "#/settings");
+  await page.getByRole("button", { name: /^Спонсорство/ }).click();
   await page.getByRole("button", { name: "Платить комиссию самому" }).click();
+  await page.getByRole("button", { name: /^Спонсорство/ }).click();
   await expect(
     page.getByRole("button", { name: "Снова пользоваться спонсором" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Закрыть" }).click();
 
   await go(page, `#/send?to=${RECIPIENT}&amount=0.001`);
   await page.getByRole("button", { name: "Продолжить" }).click();
@@ -102,10 +106,13 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
 
   // Re-enable the sponsor for the payment below.
   await go(page, "#/settings");
+  await page.getByRole("button", { name: /^Спонсорство/ }).click();
   await page.getByRole("button", { name: "Снова пользоваться спонсором" }).click();
+  await page.getByRole("button", { name: /^Спонсорство/ }).click();
   await expect(
     page.getByRole("button", { name: "Платить комиссию самому" }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Закрыть" }).click();
 
   // Scan a link manually and land on a prefilled send form.
   await go(page, "#/send");

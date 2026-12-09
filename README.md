@@ -131,7 +131,8 @@ deploying, set `VITE_RP_ID` to the parent domain (for example `mabed.xyz`) and
   work from a new device.
 - Settings: profile, payments, network, RU/EN, light/dark/system, recovery,
   reset.
-- PWA manifest and service worker; desktop sidebar and mobile bottom navigation.
+- PWA manifest and service worker; desktop sidebar and a compact mobile header
+  with scan, account and settings actions (no bottom tab bar).
 
 ## Architecture
 
