@@ -113,7 +113,7 @@ test("onboarding, sponsored send, receipt, pause and pay", async ({ page }) => {
   await page
     .getByPlaceholder("mbd1…, @ник или ссылка")
     .fill(`mbd:${RECIPIENT}?amount=0.002&memo=scan`);
-  await page.getByRole("button", { name: "Сканировать", exact: true }).click();
+  await page.getByRole("button", { name: "Открыть", exact: true }).click();
   await expect(page.getByText("0,002 MBD")).toBeVisible();
   await expect(page.locator('input[value="scan"]')).toBeVisible();
 

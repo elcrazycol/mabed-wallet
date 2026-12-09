@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import jsQR from "jsqr";
 
-import { IconBack, IconQR, IconWarning } from "../components/icons.tsx";
-import { Button } from "../components/ui.tsx";
+import { IconBack, IconWarning } from "../components/icons.tsx";
+import { Button, Spinner } from "../components/ui.tsx";
 import { parsePaymentTarget, routeForTarget } from "../core/links.ts";
 import { useI18n } from "../i18n/index.tsx";
 
@@ -17,7 +17,8 @@ export function Scan() {
   const frameRef = useRef<number | undefined>(undefined);
   const doneRef = useRef(false);
   const [status, setStatus] = useState<ScanStatus>("starting");
-  const [error, setError] = useState<string>();
+  const [cameraError, setCameraError] = useState<string>();
+  const [manualError, setManualError] = useState<string>();
   const [manual, setManual] = useState("");
 
   const open = (raw: string) => {
@@ -39,15 +40,14 @@ export function Scan() {
     const fail = (message: string) => {
       if (cancelled) return;
       setStatus("error");
-      setError(message);
+      setCameraError(message);
       streamRef.current?.getTracks().forEach((track) => track.stop());
       streamRef.current = undefined;
     };
 
     const start = async () => {
       if (!navigator.mediaDevices?.getUserMedia) {
-        setStatus("error");
-        setError(t("scan.cameraMissing"));
+        fail(t("scan.cameraMissing"));
         return;
       }
       try {
@@ -97,14 +97,13 @@ export function Scan() {
         frameRef.current = window.requestAnimationFrame(tick);
       } catch (cause) {
         if (cancelled) return;
-        setStatus("error");
         const name = cause instanceof DOMException ? cause.name : "";
         if (name === "NotAllowedError" || name === "SecurityError") {
-          setError(t("scan.cameraDenied"));
+          fail(t("scan.cameraDenied"));
         } else if (name === "NotFoundError" || name === "OverconstrainedError") {
-          setError(t("scan.cameraMissing"));
+          fail(t("scan.cameraMissing"));
         } else {
-          setError(t("scan.cameraError"));
+          fail(t("scan.cameraError"));
         }
       }
     };
@@ -124,94 +123,95 @@ export function Scan() {
 
   const submitManual = () => {
     if (!manual.trim()) return;
-    if (!open(manual)) setError(t("scan.invalid"));
+    if (!open(manual)) setManualError(t("scan.invalid"));
   };
 
   return (
     <div className="scan-page">
-      <header className="scan-top">
-        <button
-          className="back-arrow"
-          type="button"
-          aria-label={t("common.back")}
-          onClick={() => navigate(-1)}
-        >
-          <IconBack size={22} />
-        </button>
-        <span>{t("scan.title")}</span>
-        <span />
-      </header>
-
-      <div className="scan-stage">
-        {status !== "error" ? (
-          <video
-            ref={videoRef}
-            className="scan-video"
-            autoPlay
-            muted
-            playsInline
-            onError={() => {
-              setStatus("error");
-              setError(t("scan.cameraError"));
-            }}
-          />
-        ) : (
-          <div className="scan-error">
-            <span className="scan-error__icon">
-              <IconWarning size={26} />
-            </span>
-            <strong>{t("scan.cameraTitle")}</strong>
-            <p>{error}</p>
-          </div>
-        )}
-        {status === "scanning" ? (
-          <div className="scan-frame" aria-hidden="true">
-            <span />
-            <span />
-            <span />
-            <span />
-          </div>
-        ) : null}
-      </div>
-
-      <div className="scan-help">
-        <span className="scan-help__icon">
-          <IconQR size={18} />
-        </span>
-        <span>
-          <strong>{t("scan.hintTitle")}</strong>
-          <small>{t("scan.hint")}</small>
-        </span>
-      </div>
-
-      <div className="scan-manual">
-        <span className="scan-manual__label">{t("scan.manualTitle")}</span>
-        <div className="scan-manual__row">
-          <input
-            className="input"
-            value={manual}
-            onChange={(event) => {
-              setManual(event.target.value);
-              setError(undefined);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") submitManual();
-            }}
-            placeholder={t("scan.manualPlaceholder")}
-            spellCheck={false}
-            autoCapitalize="none"
-            autoCorrect="off"
-          />
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={submitManual}
-            disabled={!manual.trim()}
+      <div className="scan-shell page page--narrow">
+        <header className="scan-head">
+          <button
+            className="back-arrow"
+            type="button"
+            aria-label={t("common.back")}
+            onClick={() => navigate(-1)}
           >
-            {t("scan.open")}
-          </Button>
+            <IconBack size={22} />
+          </button>
+          <h1 className="page-head__title">{t("scan.title")}</h1>
+        </header>
+
+        <div className={`scan-stage ${status === "error" ? "is-error" : ""}`}>
+          {status !== "error" ? (
+            <video
+              ref={videoRef}
+              className="scan-video"
+              autoPlay
+              muted
+              playsInline
+              onError={() => {
+                setStatus("error");
+                setCameraError(t("scan.cameraError"));
+              }}
+            />
+          ) : (
+            <div className="scan-error">
+              <span className="scan-error__icon">
+                <IconWarning size={23} />
+              </span>
+              <strong>{t("scan.cameraTitle")}</strong>
+              <p>{cameraError}</p>
+            </div>
+          )}
+
+          {status === "starting" ? (
+            <div className="scan-pending">
+              <Spinner size={18} />
+              <span>{t("scan.starting")}</span>
+            </div>
+          ) : null}
+
+          {status === "scanning" ? (
+            <div className="scan-frame" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+              <span />
+            </div>
+          ) : null}
         </div>
-        {error ? <p className="scan-manual__error">{error}</p> : null}
+
+        <div className="scan-manual">
+          <span className="scan-manual__label">{t("scan.manualTitle")}</span>
+          <div className="scan-manual__field">
+            <input
+              className="scan-manual__input"
+              value={manual}
+              onChange={(event) => {
+                setManual(event.target.value);
+                setManualError(undefined);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") submitManual();
+              }}
+              placeholder={t("scan.manualPlaceholder")}
+              spellCheck={false}
+              autoCapitalize="none"
+              autoCorrect="off"
+            />
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={submitManual}
+              disabled={!manual.trim()}
+            >
+              {t("scan.submit")}
+            </Button>
+          </div>
+          {manualError ? (
+            <p className="scan-manual__error">{manualError}</p>
+          ) : null}
+        </div>
       </div>
     </div>
   );
