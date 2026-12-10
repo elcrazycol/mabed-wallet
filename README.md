@@ -5,14 +5,16 @@
 A small PWA wallet for the Mabed network: human accounts without a seed phrase,
 on-chain `@names`, QR payment links and a human-readable history.
 
+**Live testnet:** <https://wallet.87-232-123-210.sslip.io>
+
 This repository is intentionally separate from the chain. The chain owns
 consensus, accounts, assets and names; the wallet owns the consumer experience.
 It consumes `mabed-sdk` and never contains protocol code.
 
-- **Status:** Phase 5 vertical slice. Works against a local devnet. On-chain
-  guardian policy, recovery-file checks, the one-time 24-word phrase reveal,
-  guardian recovery with signed approval links, subscriptions, dynamic gas,
-  fee assets and sponsored fees are in.
+- **Status:** Phase 5 vertical slice, running on the public testnet and against
+  a local devnet. On-chain guardian policy, recovery-file checks, the one-time
+  24-word phrase reveal, guardian recovery with signed approval links,
+  subscriptions, dynamic gas, fee assets and sponsored fees are in.
 - **Stack:** React 19, Vite, TypeScript, native Web Crypto/IndexedDB, CSS tokens.
 - **No UI kit.** Cobalt and porcelain, Inter, one bold balance card with four
   round actions, and quiet white surfaces around it.
