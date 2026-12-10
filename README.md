@@ -2,6 +2,9 @@
 
 # Mabed Wallet
 
+[![ci](https://github.com/elcrazycol/mabed-wallet/actions/workflows/ci.yml/badge.svg)](https://github.com/elcrazycol/mabed-wallet/actions/workflows/ci.yml)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+
 A small PWA wallet for the Mabed network: human accounts without a seed phrase,
 on-chain `@names`, QR payment links and a human-readable history.
 
